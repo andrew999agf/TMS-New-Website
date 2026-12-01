@@ -7,6 +7,7 @@ import { SendIntakeDialog } from "@/components/admin/SendIntakeRequest";
 import { LeadDetailDrawer, TurnbackDialog } from "@/components/admin/IntakeLeadPanels";
 import { EngagementLetterDialog, type LetterRow } from "@/components/admin/EngagementLetterDialog";
 import type { ReferralAttorneyRow } from "@/components/admin/ReferralAttorneysManager";
+import { isPostJudgment, COURT_JP } from "@/lib/intake/config";
 
 export type IntakeRow = {
   id: number;
@@ -172,6 +173,16 @@ export function IntakeTable({ rows, attorneys, referralAttorneys, initialLeadId 
                   <div className="flex items-center gap-2">
                     {r.isUrgent && <span className="h-2 w-2 rounded-full bg-[var(--c-error)]" />}
                     <span className="font-medium">{r.name ?? "—"}</span>
+                    {isPostJudgment(r.answers) && (
+                      <span className="ml-2 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-700" title="They answered on the form that the court has already signed a judgment in their case." data-testid={`postjudgment-${r.id}`}>
+                        Judgment already signed
+                      </span>
+                    )}
+                    {r.answers.courtLevel === COURT_JP && (
+                      <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700" title="They answered on the form that the case is in a justice court." data-testid={`jpcourt-${r.id}`}>
+                        Justice Court
+                      </span>
+                    )}
                     {r.incomplete && (
                       <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600" title="Started the comprehensive estate questionnaire but hasn't finished">
                         Incomplete

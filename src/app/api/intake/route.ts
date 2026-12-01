@@ -7,7 +7,7 @@ import { answersToCsv } from "@/lib/intake/csv";
 import { sendEmail, INTAKE_NOTIFY_TO } from "@/lib/email";
 import { getPartnerContacts } from "@/lib/intake/partner-contacts";
 import { cleanRequested, createConsultRequest, fmtRequested } from "@/lib/intake/consults";
-import { getBranch, ESTATE_DEPTH, NARRATIVE_FIELDS, INTAKE_FIELDS, fieldLabel, formatAnswerValue } from "@/lib/intake/config";
+import { getBranch, ESTATE_DEPTH, NARRATIVE_FIELDS, INTAKE_FIELDS, fieldLabel, formatAnswerValue, isPostJudgment } from "@/lib/intake/config";
 import { recipientsForBranch, getActiveTheme, getBlocks } from "@/lib/content";
 import { getColorPalette, getFontPalette } from "@/lib/theme/palettes";
 import { brandedEmailHtml } from "@/lib/email-template";
@@ -386,7 +386,7 @@ export async function POST(req: Request) {
     to,
     cc: partnerCc.length ? partnerCc : undefined,
     fromName: `${FIRM.name} — Intake`,
-    subject: `${id == null ? "[NOT IN INTAKE TAB] " : ""}${isUrgent ? "[URGENT] " : ""}${subjectParts.join(" — ")}`,
+    subject: `${id == null ? "[NOT IN INTAKE TAB] " : ""}${isPostJudgment(a) ? "[JUDGMENT ALREADY SIGNED] " : ""}${isUrgent ? "[URGENT] " : ""}${subjectParts.join(" — ")}`,
     html: combinedHtml,
     attachments: [{ filename: `intake-${id ?? Date.now()}.csv`, content: csv }, ...draftDocs],
   });

@@ -31,6 +31,8 @@ export const RETIRED_GLOSSARY_SLUGS = new Set<string>([
   "dtpa",
   "writ-of-garnishment", "receivership", "turnover-order", "abstract-of-judgment", "exempt-property",
   "wrongful-foreclosure", "deed-of-trust", "forcible-detainer", "tenant-at-sufferance",
+  // Dec. 2026: a remedy for undoing an old judgment; it drew callers whose credit card case was already over.
+  "bill-of-review",
 ]);
 /** Case results withdrawn by their exact title (results have no slug). A result filed under a withdrawn practice is withdrawn too. */
 export const RETIRED_RESULT_TITLES = new Set<string>(["Return of Garnished Funds"]);

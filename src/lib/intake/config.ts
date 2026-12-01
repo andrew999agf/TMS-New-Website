@@ -194,6 +194,13 @@ export type Branch = {
   retired?: boolean;
 };
 
+/** Answers to "Has the court already signed a judgment?" (the credit card / lawsuit branch). */
+export const JUDGMENT_NO = "No — the case is still open";
+export const JUDGMENT_YES = "Yes — a judgment has been signed";
+export const COURT_JP = "Justice Court (Justice of the Peace)";
+/** A lead whose case already has a judgment: flagged for the team so it can be handled quickly. */
+export const isPostJudgment = (answers: Record<string, unknown> | null | undefined) => answers?.judgmentEntered === JUDGMENT_YES;
+
 /** Reused help text guiding a prospect to identify the exact court. */
 export const COURT_HELP =
   "Look at the top of the first page of the lawsuit, citation, or court notice — it names the court, e.g. “141st District Court, Tarrant County,” “County Court at Law No. 2, Tarrant County,” or “City of Fort Worth Municipal Court.” If no case has been filed yet, you can leave this blank.";
@@ -651,9 +658,11 @@ export const BRANCHES: Branch[] = [
     keywords: [
       "eviction", "evicted", "evict", "notice to vacate", "forcible detainer", "landlord suing me",
       "sued", "being sued", "lawsuit", "law suit", "summons", "citation", "served", "served papers",
-      "court papers", "legal papers", "petition", "complaint", "answer deadline", "default judgment",
-      "judgment against me", "taken to court", "they are suing me", "someone is suing me",
+      "court papers", "legal papers", "petition", "complaint", "answer deadline",
+      "taken to court", "they are suing me", "someone is suing me",
       "credit card", "credit card debt", "credit card lawsuit", "debt buyer", "sued on a debt",
+      "midland", "midland credit", "midland funding", "lvnv", "lvnv funding", "cavalry",
+      "justice court", "justice of the peace", "jp court", "debt claim",
     ],
     steps: [
       {
@@ -667,6 +676,21 @@ export const BRANCHES: Branch[] = [
             options: ["Bank or debt buyer", "Business", "Individual", "Not sure"],
             required: true,
           },
+          {
+            // Where the case stands. A judgment already signed is flagged for the team (list badge and email subject).
+            name: "judgmentEntered",
+            label: "Has the court already signed a judgment in this case?",
+            type: "radio",
+            options: [JUDGMENT_NO, JUDGMENT_YES, "Not sure"],
+            required: true,
+          },
+          {
+            name: "courtLevel",
+            label: "What kind of court is it in?",
+            type: "radio",
+            options: [COURT_JP, "County Court / County Court at Law", "District Court", "Not sure"],
+            help: "It's at the top of the first page of the papers. A justice court is often called a \u201cJustice of the Peace Court, Precinct 1\u201d (or another precinct number).",
+          },
         ],
       },
       {
@@ -679,15 +703,18 @@ export const BRANCHES: Branch[] = [
             label: "If it's a credit card or debt-buyer lawsuit, who is suing you?",
             type: "select",
             options: [
-              "Not a credit card or debt-buyer lawsuit",
+              "Midland Credit Management / Midland Funding",
+              "LVNV Funding",
+              "Cavalry SPV",
+              "Another debt buyer",
               "Discover",
               "Capital One",
+              "Synchrony",
               "Bank of America",
               "Chase",
               "Barclays",
-              "LVNV Funding",
-              "Midland Credit Management",
-              "Other / Not listed",
+              "Another credit card company",
+              "Not a credit card or debt-buyer lawsuit",
             ],
           },
           { ...amountField(), label: "Approximate amount in controversy (claimed against you)" },
@@ -1505,7 +1532,7 @@ const EXTRA_PHRASES: Record<string, string[]> = {
   criminal: ["criminal charge", "under investigation", "charged with", "warrant for my arrest"],
   injured: ["car accident", "car wreck", "slip and fall", "hit by a car", "loved one died"],
   appeal: ["lost my case", "lost at trial", "appeal a judgment", "notice of appeal"],
-  sued: ["being sued", "served with papers", "notice to vacate", "default judgment"],
+  sued: ["being sued", "served with papers", "notice to vacate", "sued by midland", "sued by lvnv", "credit card lawsuit", "justice court"],
 };
 
 function normText(s: string): string {

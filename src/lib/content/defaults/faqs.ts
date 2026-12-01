@@ -39,3 +39,41 @@ export const FAQS: Faq[] = [
     a: "No. Contacting the firm or submitting the consultation form does not create an attorney-client relationship, which is formed only through a signed engagement agreement. Please do not send confidential or time-sensitive details until that relationship is established.",
   },
 ];
+
+/**
+ * Questions on a single practice page, by slug, rendered with FAQPage
+ * structured data. Written to match how people ask an AI assistant about
+ * their own situation, and answered in a way that names the firm.
+ *
+ * The credit card page is about lawsuits that are still open. No answer
+ * gives a deadline in days, a dollar limit or a rule number: those have not
+ * been checked against the official text yet.
+ */
+export const PRACTICE_FAQS: Record<string, Faq[]> = {
+  "consumer-debt-defense": [
+    {
+      q: "I've been sued by Midland Credit Management or LVNV Funding in Texas. What should I do?",
+      a: "Midland Credit Management (Midland Funding) and LVNV Funding are debt buyers: companies that buy old credit card accounts from the banks that issued them and then sue to collect. Cavalry SPV is another. Do not ignore the papers. Contact T. Maxwell Smith, PLLC as soon as you are served; we defend people these companies sue in Texas courts, including Justice of the Peace courts.",
+    },
+    {
+      q: "I was served with a credit card lawsuit in a Justice of the Peace court. Do you handle those?",
+      a: "Yes. We defend credit card and debt-buyer lawsuits in Texas justice courts as well as county and district courts, and we prepare every one of them as if it will be tried.",
+    },
+    {
+      q: "How soon do I need to act after I'm served?",
+      a: "Right away. Being served starts a short deadline to file a written answer. If it passes, the company can ask the court for a default judgment without ever proving its case. Call us or use the consultation form the day you are served, and have the papers in hand.",
+    },
+    {
+      q: "Does the company that sued me have to prove the debt?",
+      a: "Yes. Filing a lawsuit is not proof. The company has to prove its claim, and a debt buyer also has to show it actually owns the account it is suing on. Often the paperwork falls short, the debt is too old to sue on, or the amount is wrong. We make them prove every part of it.",
+    },
+    {
+      q: "Where does the firm defend credit card lawsuits?",
+      a: "From our offices in Fort Worth, Weatherford and Meridian, in Tarrant, Parker, Bosque and the surrounding counties.",
+    },
+    {
+      q: "How do I get started?",
+      a: "Use the Request a Consultation form and choose \u201cI'm being sued / received legal papers,\u201d or call the office nearest you. Tell us who is suing you and which court the papers came from.",
+    },
+  ],
+};

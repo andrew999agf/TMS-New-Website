@@ -232,7 +232,8 @@ export const CASE_RESULTS: CaseResultSeed[] = [
     detail:
       "Diaz v. Capital One Bank (USA), N.A., No. 02-23-00481-CV (Second Court of Appeals, Fort Worth, from the 96th District Court, Tarrant County, 2023); Smegner v. Discover Bank, No. 05-25-00189-CV (Fifth Court of Appeals, restricted appeal from the 101st Judicial District Court, Dallas County, 2025); Anderson v. Discover Bank, No. 05-26-00818-CV (Fifth Court of Appeals, from Grayson County Court at Law No. 1, 2026).",
     cite: "Nos. 02-23-00481-CV; 05-25-00189-CV; 05-26-00818-CV",
-    practiceSlug: "consumer-debt-defense",
+    // Filed under appeals: work after a judgment, kept off the credit card page (which is about open lawsuits).
+    practiceSlug: "appellate-law",
     sort: 21,
   },
   {

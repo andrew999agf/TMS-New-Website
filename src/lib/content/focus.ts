@@ -71,11 +71,43 @@ async function ensureSections(): Promise<void> {
   await db!.insert(settings).values({ key: SECTIONS_MARKER, value: { at: new Date().toISOString() } }).onConflictDoNothing();
 }
 
+/**
+ * December 2026: the credit card page is about lawsuits that are still open —
+ * debt buyers first, justice courts included — and no longer advertises work
+ * done after a judgment. Each change applies only where the stored value is
+ * still one this code wrote (the original seed or the November update), so a
+ * page rewritten in the admin keeps its wording.
+ */
+const DEC_MARKER = "practice-focus:2026-12:open-lawsuits";
+const DEBT_PAGE = "consumer-debt-defense";
+const DEC_KEYWORDS = { from: [["being sued", "debt", "credit card", "collection", "debt buyer", "discover", "capital one", "lvnv", "midland", "served papers", "default judgment"], ["sued by a credit card company", "credit card lawsuit", "debt buyer lawsuit", "consumer debt attorney", "served with a credit card lawsuit", "default judgment", "Discover", "Capital One", "Bank of America", "Chase", "Barclays", "LVNV Funding", "Midland Credit Management"]], to: ["sued by Midland Credit Management", "sued by Midland Funding", "sued by LVNV Funding", "sued by Cavalry SPV", "debt buyer lawsuit", "credit card lawsuit", "sued by a credit card company", "served with a credit card lawsuit", "justice court credit card lawsuit", "Justice of the Peace debt lawsuit", "justice court debt claim case", "answer a credit card lawsuit", "consumer debt attorney", "Discover", "Capital One", "Synchrony", "Bank of America", "Chase", "Barclays"] };
+const DEC_TEXT: { field: "seo_title" | "seo_description"; from: string[]; to: string }[] = [
+  { field: "seo_title", from: ["Consumer Debt Defense Attorney | Sued by a Debt Buyer in Texas", "Credit Card Lawsuit Defense | Texas Consumer Debt Attorney"], to: "Sued by Midland or LVNV? Texas Credit Card Defense" },
+  { field: "seo_description", from: ["Texas consumer debt defense attorney. Sued by Discover, Capital One, LVNV, or Midland? Make them prove it. We defend and try these cases.", "Texas consumer debt attorney for people sued by a credit card company or a debt buyer — Discover, Capital One, LVNV, Midland. Make them prove it. We defend and try these cases."], to: "Texas attorney for people sued by a debt buyer — Midland Credit Management, LVNV Funding, Cavalry — or a credit card company, including in Justice of the Peace courts. Answer on time and make them prove it." },
+];
+/** A result about appeals after judgment in card cases: same text, filed under appeals instead of the credit card page. */
+const DEC_RESULT_TITLE = "Consumer credit-card appeals against national banks";
+
+async function ensureOpenLawsuitFocus(): Promise<void> {
+  const done = await db!.select({ key: settings.key }).from(settings).where(eq(settings.key, DEC_MARKER)).limit(1);
+  if (done.length) return;
+  for (const from of DEC_KEYWORDS.from) {
+    await step("debt keywords", () => db!.execute(sql`UPDATE practice_areas SET keywords = ${JSON.stringify(DEC_KEYWORDS.to)}::jsonb, updated_at = now() WHERE slug = ${DEBT_PAGE} AND keywords = ${JSON.stringify(from)}::jsonb`));
+  }
+  for (const c of DEC_TEXT) {
+    const col = sql.raw(c.field);
+    for (const from of c.from) await step(`debt ${c.field}`, () => db!.execute(sql`UPDATE practice_areas SET ${col} = ${c.to}, updated_at = now() WHERE slug = ${DEBT_PAGE} AND ${col} = ${from}`));
+  }
+  await step("appeals result", () => db!.execute(sql`UPDATE case_results SET practice_slug = 'appellate-law' WHERE title = ${DEC_RESULT_TITLE} AND practice_slug = ${DEBT_PAGE}`));
+  await db!.insert(settings).values({ key: DEC_MARKER, value: { at: new Date().toISOString() } }).onConflictDoNothing();
+}
+
 let run: Promise<void> | null = null;
 export function ensurePracticeFocus(): Promise<void> {
   if (!db) return Promise.resolve();
   run ??= (async () => {
     await ensureSections();
+    await ensureOpenLawsuitFocus();
     const done = await db!.select({ key: settings.key }).from(settings).where(eq(settings.key, MARKER)).limit(1);
     if (done.length) return;
 

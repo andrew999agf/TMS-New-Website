@@ -6,6 +6,8 @@ import { PageHero, Breadcrumbs } from "@/components/site/PageHero";
 import { YouTubeEmbed } from "@/components/site/YouTubeEmbed";
 import { DebtWinsCounter } from "@/components/site/DebtWinsCounter";
 import { JsonLd } from "@/components/site/JsonLd";
+import { FaqSection } from "@/components/site/FaqSection";
+import { PRACTICE_FAQS } from "@/lib/content/defaults/faqs";
 import {
   getPracticeArea,
   getPracticeAreas,
@@ -282,6 +284,7 @@ export default async function PracticeAreaPage({
           </aside>
         </div>
       </div>
+      {PRACTICE_FAQS[slug] && <FaqSection faqs={PRACTICE_FAQS[slug]} heading="If you have been sued" />}
     </>
   );
 }
