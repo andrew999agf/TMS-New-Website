@@ -82,7 +82,7 @@ export const OFFICES: Office[] = [
     state: "Texas",
     zip: "76086",
     mailing: FW_MAILING,
-    phone: "(817) 475-5522",
+    phone: "(817) 348-8325",
     byAppointment: true,
   },
 ];

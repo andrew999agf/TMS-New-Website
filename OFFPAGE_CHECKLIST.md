@@ -4,7 +4,7 @@ The site now gives Google everything it can read on its own. These items live ou
 
 ## 1. Google Business Profile (the card with stars, Directions and Call)
 - [ ] At business.google.com, claim or create **T. Maxwell Smith, PLLC**.
-- [ ] Add all three locations, with name, address and phone **exactly** as the site shows them (Meridian 115 W. River Street · (254) 435-4288; Fort Worth 1612 Summit Ave., Suite 200 · (817) 348-8325; Weatherford 100 Austin Avenue, Suite 101 · (817) 475-5522). Mismatched punctuation counts.
+- [ ] Add all three locations, with name, address and phone **exactly** as the site shows them (Meridian 115 W. River Street · (254) 435-4288; Fort Worth 1612 Summit Ave., Suite 200 · (817) 348-8325; Weatherford 100 Austin Avenue, Suite 101 · (817) 348-8325). Mismatched punctuation counts.
 - [ ] Verify each (postcard, phone or video). Set hours; Weatherford as by appointment.
 - [ ] Category: Law firm; add Personal injury attorney, Civil law attorney, Appellate… as secondary.
 - [ ] Add photos of each office and the attorney. Link each profile to its page: /locations/fort-worth, /locations/meridian, /locations/weatherford.
