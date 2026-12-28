@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BigSmiley } from "@/components/site/BigSmiley";
 import { HeroBanner, type BannerMedia } from "@/components/site/HeroBanner";
 import { BadgeBar } from "@/components/site/BadgeBar";
 import { TeamTeaser } from "@/components/site/TeamTeaser";
@@ -76,7 +77,10 @@ export default async function HomePage() {
       {/* ============================== HERO ============================== */}
       <section className="relative min-h-[68vh] flex items-end text-[var(--c-dark-ink)]">
         <HeroBanner items={bannerMedia} />
-        <div className="container-page relative z-10 pb-16 pt-32 lg:pb-20">
+        <div className="container-page relative z-10 pb-16 pt-32 lg:pb-20 lg:grid lg:grid-cols-[1fr_auto] lg:items-center lg:gap-12">
+          {/* A big smiley face: beside the headline on wide screens, above it on phones. */}
+          <BigSmiley className="mb-6 h-24 w-24 drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)] fade-up sm:h-32 sm:w-32 lg:order-2 lg:mb-0 lg:h-72 lg:w-72 xl:h-80 xl:w-80" />
+          <div className="lg:order-1">
           {/* The H1 is the small line: it carries what the firm is and where,
               for search; the big display line keeps the voice. Same look. */}
           <h1 className="eyebrow text-[var(--c-dark-accent)] fade-up">
@@ -96,6 +100,7 @@ export default async function HomePage() {
             <Link href={home["home.hero.cta2Href"] || "/results"} className="btn btn-ghost-dark">
               {home["home.hero.cta2Label"]}
             </Link>
+          </div>
           </div>
         </div>
       </section>
