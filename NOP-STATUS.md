@@ -157,10 +157,42 @@ and known problems, so the work can continue in another chat.
   (Middlebrook 118 of 119 rows; its last package row leaves the $342,393.51
   balloon outside the schedule).
 
+### Phase 4: Reports and the accountant package (tested)
+
+- Reports (`src/lib/nop/reports.ts`, layouts in `report-render.ts`): general
+  ledger (filter by account, property or vendor; opening and running balances),
+  rent roll and unpaid rent, loan balances and interest by year (checked against
+  the loan accounts), owner contributions and draws, payments by vendor for 1099
+  review, and income and expense by property in the Schedule E line order,
+  marked "For the accountant to review".
+- Profit and loss, balance sheet and cash summary compare with the prior period
+  or the same dates a year earlier.
+- Every number and line opens the ledger behind it (by-month cells open that
+  month; by-property cells that property; balance-sheet lines their full history).
+- Excel downloads (`src/lib/nop/xlsx.ts`, a small writer, no new package): one
+  report, or every report as one workbook.
+- Taxes tab: Accountant package and 1099s are built; This year, Property tax,
+  Rules and Yearly update come in phase 5.
+- Accountant package (`src/lib/nop/package.ts`): checklist; one zip with a cover
+  page (totals, checklist, every open question, contents), all reports as PDF
+  and Excel, the general ledger, loan schedules, asset list and inventory, the
+  night-log note, the mileage log, the 1099 review and the chosen documents.
+  Saved under Documents → Tax returns; it cannot be refiled or trashed. "Sent"
+  date and recipient are recorded.
+- The accountant's link: `/nop-package/<token>`, no login, 7, 14 or 30 days.
+  Only a hash of the token is stored; the full link is shown once. Making a new
+  link ends every other live link, so one package is open at a time. Opens and
+  downloads are counted and logged. Unknown, ended or expired links get "not
+  found". The page is not indexed and sends no referrer.
+- Loan pages now say when scheduled payments are inside the opening balance
+  (4121 Middlebrook: January to March 2026), with the interest that is therefore
+  not in the 2026 expenses, for the accountant.
+- Setup: adds columns to `nop.accountant_package` and the `nop.package_link`
+  table. Press "Set up NOP" once more after this update.
+
 ## Next
 
 - Receipts attached to ledger lines (Bookkeeping).
-- Phase 4: the remaining reports, comparisons, drill-down, accountant package.
 - Phase 5: Taxes, reminder emails, the yearly rule update.
 - Phase 6: Prospects, polish.
 
@@ -174,6 +206,13 @@ and known problems, so the work can continue in another chat.
 - Statement account labels come from the chart of accounts (for example "Cost of
   115 W River"); renaming an account renames its line.
 - Statement notes are edited per year on the Reports → Notes tab.
+- 1099 review: card payments are counted apart (the card company reports them);
+  interest of $600 or more to a person is flagged for Form 1099-INT; rent and
+  services use the threshold in the tax and law rules ($2,000 for 2026, with its
+  IRS source). Payees whose names look like corporations are marked "probably
+  not". The accountant decides.
+- Schedule E layout puts the loan interest on line 13 (lenders are people, not
+  banks); "Other" accounts keep their own names on line 19.
 
 ## Environment variables
 

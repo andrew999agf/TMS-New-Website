@@ -15,7 +15,7 @@ export type Line = { account: string; name: string; amount: number };
 export type Section = { title: string; lines: Line[]; total: number };
 
 export type ProfitAndLoss = { income: Section; expenses: Section; net: number; uncoded: Line[] };
-export type ByColumns = { columns: string[]; income: { account: string; name: string; values: number[] }[]; expenses: { account: string; name: string; values: number[] }[]; totalIncome: number[]; totalExpenses: number[]; net: number[] };
+export type ByColumns = { columns: string[]; keys: string[]; income: { account: string; name: string; values: number[] }[]; expenses: { account: string; name: string; values: number[] }[]; totalIncome: number[]; totalExpenses: number[]; net: number[] };
 export type BalanceSheet = { assets: Section; liabilities: Section; equity: Section; liabilitiesAndEquity: number; balanced: boolean; difference: number };
 export type CashSummary = { lines: { label: string; amount: number }[]; change: number; opening: number; closing: number; firstActivity: string | null; reconciles: boolean };
 export type TrialBalance = { rows: { account: string; name: string; debit: number; credit: number }[]; debit: number; credit: number };
@@ -75,7 +75,7 @@ export async function computeStatements(run: Runner, from: string, to: string): 
   };
 
   // ---- columns: by property, and by month
-  const columnsBy = (columns: string[], colOf: (r: Row) => number): ByColumns => {
+  const columnsBy = (columns: string[], keys: string[], colOf: (r: Row) => number): ByColumns => {
     const grid = (type: string) => {
       const acct = new Map<string, number[]>();
       for (const r of inRange) {
@@ -90,19 +90,19 @@ export async function computeStatements(run: Runner, from: string, to: string): 
     const inc = grid("Income"), exp = grid("Expense");
     const colTot = (g: { values: number[] }[]) => Array.from({ length: columns.length + 1 }, (_, i) => g.reduce((s, x) => s + x.values[i], 0));
     const ti = colTot(inc), te = colTot(exp);
-    return { columns: [...columns, "Total"], income: inc, expenses: exp, totalIncome: ti, totalExpenses: te, net: ti.map((v, i) => v - te[i]) };
+    return { columns: [...columns, "Total"], keys: [...keys, "total"], income: inc, expenses: exp, totalIncome: ti, totalExpenses: te, net: ti.map((v, i) => v - te[i]) };
   };
   const props = [...new Map(inRange.filter((r) => isPL(r.type) && r.property_code).map((r) => [r.property_code!, r.property_label!])).entries()];
   const propOrder = rowsOf<{ code: string }>(await run.execute(sql`select code from nop.property order by id`)).map((p) => p.code);
   props.sort((a, b) => propOrder.indexOf(a[0]) - propOrder.indexOf(b[0]));
-  const byProperty = columnsBy([...props.map((p) => p[1]), "Shared or not assigned"], (r) => {
+  const byProperty = columnsBy([...props.map((p) => p[1]), "Shared or not assigned"], [...props.map((p) => p[0]), "none"], (r) => {
     const i = props.findIndex((p) => p[0] === r.property_code);
     return i >= 0 ? i : props.length;
   });
   const monthKeys: string[] = [];
   for (let d = new Date(`${from.slice(0, 7)}-01T12:00:00Z`); d.toISOString().slice(0, 10) <= to; d.setUTCMonth(d.getUTCMonth() + 1)) monthKeys.push(d.toISOString().slice(0, 7));
   const multiYear = new Set(monthKeys.map((m) => m.slice(0, 4))).size > 1;
-  const byMonth = columnsBy(monthKeys.map((m) => `${MONTHS[Number(m.slice(5, 7)) - 1]}${multiYear ? ` ${m.slice(2, 4)}` : ""}`), (r) => monthKeys.indexOf(r.entry_date.slice(0, 7)));
+  const byMonth = columnsBy(monthKeys.map((m) => `${MONTHS[Number(m.slice(5, 7)) - 1]}${multiYear ? ` ${m.slice(2, 4)}` : ""}`), monthKeys, (r) => monthKeys.indexOf(r.entry_date.slice(0, 7)));
 
   // ---- balance sheet, as of `to`
   const yearStart = `${to.slice(0, 4)}-01-01`;

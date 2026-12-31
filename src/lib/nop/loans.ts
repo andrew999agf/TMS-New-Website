@@ -169,12 +169,22 @@ export async function loanDetail(code: string): Promise<LoanDetail | null> {
   const { loan, schedule, payments } = await toLoan(l);
   const today = todayCentral();
   const firstRow = payments.find((p) => p.row != null)?.row ?? null;
+  const booksStart = ymd(rowsOf<Obj>(await db.execute(sql`select min(entry_date) d from nop.journal_entry`))[0]?.d) ?? today;
+  // If the books open the loan at a scheduled balance, the rows up to it are in the opening balance.
+  let inOpening = 0;
+  if (loan.account) {
+    const ob = c(rowsOf<Obj>(await db.execute(sql`select coalesce(sum(l.credit - l.debit), 0) v from nop.journal_line l join nop.journal_entry e on e.id = l.entry_id where l.account_number = ${loan.account} and e.entry_date = ${booksStart}::date`))[0]?.v);
+    const signed = loan.direction === "nop_paying" ? ob : -ob;
+    inOpening = schedule.find((s) => s.balance === signed)?.no ?? 0;
+  }
   const rows = schedule.map((s) => {
     const paid = payments.find((p) => p.rows.includes(s.no)) ?? null;
     let status = "";
     if (paid && paid.rows.length > 1) { const late = Math.round((Date.parse(paid.date) - Date.parse(s.due)) / 86400000); status = `${late > 0 ? `${late} days late` : "On time"}, paid with ${paid.rows.length} months together`; }
     else if (paid) { const late = Math.round((Date.parse(paid.date) - Date.parse(s.due)) / 86400000); status = late > 0 ? `${late} day${late === 1 ? "" : "s"} late` : "On time"; if (Math.abs(paid.total - s.payment) > 1) status += paid.total < s.payment ? ", partial" : ", more than due"; }
-    else if (firstRow != null && s.no < firstRow) status = "Before these books";
+    else if (s.due < booksStart) status = "Before these books";
+    else if (s.no <= inOpening) status = "In the opening balance";
+    else if (firstRow != null && s.no < firstRow) status = "Not in the books";
     else if (s.due < today) status = "Missed";
     return { ...s, paid, status };
   });

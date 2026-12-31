@@ -116,6 +116,7 @@ export async function trashDocument(id: number, actor: string): Promise<void> {
   await db.transaction(async (tx) => {
     const before = rowsOf<Record<string, unknown>>(await tx.execute(sql`select id, title, category from nop.document where id = ${id} and deleted_at is null`))[0];
     if (!before) throw new Error("That document is not on the list.");
+    if (rowsOf(await tx.execute(sql`select 1 from nop.accountant_package where document_id = ${id}`)).length) throw new Error("An accountant package is kept exactly as built, so it cannot go to the trash.");
     await tx.execute(sql`update nop.document set deleted_at = now(), deleted_by = ${actor} where id = ${id}`);
     await nopAudit(tx, actor, "trash", "document", id, before, { deleted: true });
   });
@@ -156,6 +157,7 @@ export async function refileDocument(id: number, input: { title: string; categor
   if (!(DOCUMENT_CATEGORIES as readonly string[]).includes(input.category)) throw new Error("Choose a category.");
   if (input.taxYear != null && (input.taxYear < 1990 || input.taxYear > 2100)) throw new Error("The year looks wrong.");
   await db.transaction(async (tx) => {
+    if (rowsOf(await tx.execute(sql`select 1 from nop.accountant_package where document_id = ${id}`)).length) throw new Error("An accountant package is kept exactly as built, so its filing cannot change.");
     const before = rowsOf<Record<string, unknown>>(await tx.execute(sql`
       select d.title, d.category, p.code as property, d.tax_year, d.highly_confidential from nop.document d left join nop.property p on p.id = d.property_id where d.id = ${id} and d.deleted_at is null`))[0];
     if (!before) throw new Error("That document is not on the list.");

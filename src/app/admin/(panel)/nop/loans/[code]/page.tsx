@@ -23,7 +23,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const showAll = (await searchParams).all === "1";
   const today = todayCentral();
   const lastPaid = Math.max(0, ...d.payments.flatMap((p) => p.rows));
-  const near = d.schedule.filter((s) => showAll || (s.no >= lastPaid - 6 && s.no <= lastPaid + 12) || s.no === d.schedule.length);
+  const notInBooks = d.schedule.filter((s) => s.status === "Not in the books");
+  const inOpening = d.schedule.filter((s) => s.status === "In the opening balance");
+  const near = d.schedule.filter((s) => showAll || (s.no >= lastPaid - 6 && s.no <= lastPaid + 12) || s.no === d.schedule.length || s.status === "Not in the books" || s.status === "In the opening balance");
   const consents = (l.details.consents as { at: string; docx: number; pdf: number }[] | undefined) ?? [];
   const lastYear = Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) < 3 ? 1 : 0);
 
@@ -39,6 +41,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <ConfirmTerms code={l.code} />
         </div>
       )}
+      {inOpening.length > 0 && <div className="nop-flag" data-testid="nop-loan-opening">The books open this loan at its balance after the {fmtDate(inOpening[inOpening.length - 1].due)} payment, so the payments due {inOpening.map((s) => fmtDate(s.due)).join(", ")} are part of the opening balance, not recorded as payments. Their interest, <strong>{m(inOpening.reduce((t, s) => t + s.interest, 0))}</strong>, is not in the expenses. Ask the accountant whether to record it (don&apos;t record those payments again here: the principal is already counted).</div>}
+      {notInBooks.length > 0 && <div className="nop-flag" data-testid="nop-loan-missing"><strong>{notInBooks.length} scheduled payment{notInBooks.length === 1 ? " is" : "s are"} not in the books</strong> ({notInBooks.map((s) => fmtDate(s.due)).join(", ")}). If an owner paid {notInBooks.length === 1 ? "it" : "them"} personally, record {notInBooks.length === 1 ? "it" : "each"} below as &ldquo;An owner paid it personally&rdquo;.</div>}
       {!l.account && <div className="nop-alert">This loan has no account in the books, so its payments can&apos;t be matched.</div>}
 
       <div className="nop-grid" style={{ marginTop: "1rem" }}>
@@ -80,7 +84,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <tr key={s.no} data-status={s.status}>
                 <td>{s.no}</td><td data-label="Due">{fmtDate(s.due)}</td><td data-label="Scheduled" className="num">{m(s.payment)}</td><td data-label="Interest" className="num">{m(s.interest)}</td><td data-label="Principal" className="num">{m(s.principal)}</td><td data-label="Balance after" className="num">{m(s.balance)}</td>
                 <td data-label="Paid" style={{ paddingLeft: "1.25rem" }}>{s.paid ? (s.paid.rows[0] === s.no ? `${fmtDate(s.paid.date)}, ${m(s.paid.total)}` : `${fmtDate(s.paid.date)} (with #${s.paid.rows[0]})`) : ""}</td>
-                <td data-label="Status">{s.status === "Missed" ? <span className="nop-bad-text">Missed</span> : s.status}</td>
+                <td data-label="Status">{s.status === "Missed" || s.status === "Not in the books" ? <span className="nop-bad-text">{s.status}</span> : s.status}</td>
               </tr>
             ))}</tbody>
           </table></div>

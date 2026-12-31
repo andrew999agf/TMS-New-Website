@@ -145,3 +145,15 @@
 .nop-back { display: inline-flex; align-items: center; gap: 0.3rem; }
 .nop-text { font-size: 0.92rem; }
 .nop-text h3 { font-family: inherit; }
+/* Taxes: accountant package */
+.nop-details > summary { cursor: pointer; font-weight: 600; color: var(--nop-green); padding: 0.35rem 0; }
+.nop-fieldset { border: 1px solid var(--nop-line); border-radius: 4px; padding: 0.4rem 0.75rem 0.6rem; margin: 0 0 0.6rem; }
+.nop-fieldset legend { font-weight: 600; font-size: 0.85rem; padding: 0 0.3rem; }
+.nop-check { display: flex; gap: 0.45rem; align-items: baseline; font-size: 0.9rem; padding: 0.18rem 0; }
+.nop-checklist { list-style: none; margin: 0; padding: 0; }
+.nop-checklist li { display: flex; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid var(--nop-line); align-items: baseline; }
+.nop-checklist li:last-child { border-bottom: 0; }
+.nop-checklist .mark { font-weight: 700; width: 1.1rem; flex: none; }
+.nop-checklist .ok { color: var(--nop-green); } .nop-checklist .no { color: #a32d2d; }
+.nop-pkg { border: 1px solid var(--nop-line); border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; background: var(--nop-white); }
+.nop-pkg h3 { margin: 0 0 0.3rem; font-size: 1rem; }
