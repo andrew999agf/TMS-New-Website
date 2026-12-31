@@ -49,14 +49,31 @@ and known problems, so the work can continue in another chat.
 - Draft badge until every month in the range is locked.
 - The 2026 numbers match `documents-current/NOP-2026-Financial-Statements.pdf` line by line.
 
+### Phase 2, part 1: Bookkeeping (tested)
+- Bank CSV import (`src/lib/nop/bank.ts`, `books.ts`): preview of every line before
+  saving; duplicates by fingerprint (account, date, amount, description with spaces
+  collapsed, running balance), so two real same-day charges are both kept; same
+  date/amount/description with a different balance is a "possible duplicate" the
+  owner must tick to keep; a pending item is matched when it posts and its entry
+  moves to the posted date; lines in a closed month are skipped.
+- Coding suggestions: owner transfers (personal checking 0394) are contributions or
+  draws; then saved rules; then how earlier lines from the same vendor were coded.
+  Checks and plain deposits always ask.
+- To review (Ask, Guess, Likely), tick and accept, Code (optionally save a rule),
+  Split (parts must add up to the bank amount), Ledger with dates.
+- Close months: only when nothing is marked Ask and the bank balance matches the
+  books. Reopen needs a reason. A line in a closed month is fixed by a correcting
+  entry in an open month (cash untouched).
+- Mileage log (NOP, TMS Law, Personal) with yearly totals.
+- Setup adds `nop.bank_import` and rewrites existing bank fingerprints to the shared
+  rule, so Settings asks to run setup once more after this deploy.
+
 ## Next
 
-- Phase 2: Overview (needs attention, due dates, rent and loan figures), Properties
-  (cards, property pages, spaces, values, inventory, night log), Documents (search,
-  filters, preview, 30-day trash, the owners' sorted upload of their records),
-  Bookkeeping (bank CSV import with duplicate and pending matching, coding
-  suggestions, splits, owner transfers, receipts, mileage log, monthly close,
-  ledger).
+- Phase 2, rest: Overview (needs attention, due dates, rent and loan figures),
+  Properties (cards, property pages, spaces, values, inventory, night log), Documents
+  (search, filters, preview, 30-day trash, receipts attached to ledger lines, filing
+  the owners' records).
 - Phase 3: Leases, Loans, Insurance, lease templates.
 - Phase 4: the remaining reports, comparisons, drill-down, accountant package.
 - Phase 5: Taxes, reminder emails, the yearly rule update.

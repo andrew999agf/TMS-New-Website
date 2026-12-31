@@ -119,6 +119,13 @@ export const NOP_DDL: string[] = [
   `create table if not exists nop.prospect (id bigint generated always as identity primary key, group_name text, address text not null unique, status text not null, cad text, figures jsonb not null default '{}', notes text)`,
   `create table if not exists nop.accountant_package (id bigint generated always as identity primary key, tax_year int not null, built_at timestamptz not null default now(), storage_key text not null, totals jsonb not null, sent_on date, sent_to text)`,
   `create table if not exists nop.audit_log (id bigint generated always as identity primary key, at timestamptz not null default now(), actor text not null, action text not null, entity text not null, entity_id text, before jsonb, after jsonb)`,
+  `create table if not exists nop.bank_import (id bigint generated always as identity primary key, at timestamptz not null default now(), actor text not null, file_name text, rows int not null default 0, added int not null default 0, duplicates int not null default 0, updated int not null default 0, skipped int not null default 0)`,
+  // Bank-line fingerprints: account | date | amount | description (single spaces, upper case) | running balance.
+  // Brings lines saved before that rule into line with it (see bankFingerprint in bank.ts).
+  `update nop.bank_txn t set fingerprint = f.fp from (
+     select id, encode(sha256(convert_to(bank_account_id::text || '|' || to_char(posted_on, 'YYYY-MM-DD') || '|' || to_char(amount, 'FM9999999999990.00') || '|' ||
+       upper(btrim(regexp_replace(description, '\\s+', ' ', 'g'))) || '|' || coalesce(to_char(balance, 'FM9999999999990.00'), ''), 'UTF8')), 'hex') as fp from nop.bank_txn) f
+   where f.id = t.id and t.fingerprint <> f.fp`,
   `create table if not exists nop.statement_note (year int primary key, body text not null default '', updated_by text, updated_at timestamptz not null default now())`,
   `create table if not exists nop.import_run (id bigint generated always as identity primary key, at timestamptz not null default now(), actor text not null, source text not null, result text not null, inserted jsonb not null default '{}', checks jsonb not null default '[]')`,
 

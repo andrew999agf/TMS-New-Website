@@ -20,7 +20,7 @@ export type NopColumn<T> = {
   align?: "right";
 };
 
-export function NopTable<T>({ rows, columns, rowKey, csvName, empty, filter, initialSort, testId }: {
+export function NopTable<T>({ rows, columns, rowKey, csvName, empty, filter, initialSort, testId, select, tools }: {
   rows: T[];
   columns: NopColumn<T>[];
   rowKey: (row: T) => string | number;
@@ -29,6 +29,10 @@ export function NopTable<T>({ rows, columns, rowKey, csvName, empty, filter, ini
   filter?: { label: string; options: string[]; value: (row: T) => string };
   initialSort?: { key: string; dir: "asc" | "desc" };
   testId?: string;
+  /** Tick boxes on each row; the header box ticks every row the search shows. */
+  select?: { ids: Set<string | number>; onChange: (ids: Set<string | number>) => void; disabled?: (row: T) => boolean };
+  /** Extra controls in the tool bar (for example, actions on the ticked rows). */
+  tools?: React.ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState(initialSort ?? null);
@@ -72,12 +76,26 @@ export function NopTable<T>({ rows, columns, rowKey, csvName, empty, filter, ini
             </select>
           </label>
         )}
-        <span className="nop-count">{shown.length} of {rows.length}</span>
+        {tools}
+        <span className="nop-count">{select && select.ids.size ? `${select.ids.size} ticked · ` : ""}{shown.length} of {rows.length}</span>
         <button type="button" className="nop-btn nop-btn-quiet" onClick={exportCsv}><Download size={15} aria-hidden="true" /> CSV</button>
       </div>
       <table>
         <thead>
           <tr>
+            {select && (() => {
+              const can = shown.filter((r) => !select.disabled?.(r));
+              const all = can.length > 0 && can.every((r) => select.ids.has(rowKey(r)));
+              return (
+                <th scope="col" className="nop-tick">
+                  <input type="checkbox" aria-label="Tick every row shown" checked={all} onChange={() => {
+                    const next = new Set(select.ids);
+                    for (const r of can) { if (all) next.delete(rowKey(r)); else next.add(rowKey(r)); }
+                    select.onChange(next);
+                  }} />
+                </th>
+              );
+            })()}
             {columns.map((c) => {
               const active = sort?.key === c.key;
               return (
@@ -94,6 +112,15 @@ export function NopTable<T>({ rows, columns, rowKey, csvName, empty, filter, ini
         <tbody>
           {shown.map((r) => (
             <tr key={rowKey(r)}>
+              {select && (
+                <td className="nop-tick" data-label="Tick">
+                  <input type="checkbox" aria-label="Tick this row" disabled={select.disabled?.(r)} checked={select.ids.has(rowKey(r))} onChange={(e) => {
+                    const next = new Set(select.ids);
+                    if (e.target.checked) next.add(rowKey(r)); else next.delete(rowKey(r));
+                    select.onChange(next);
+                  }} />
+                </td>
+              )}
               {columns.map((c) => (
                 <td key={c.key} data-label={c.label} className={c.money || c.align === "right" ? "num" : ""}>{cell(c, r)}</td>
               ))}

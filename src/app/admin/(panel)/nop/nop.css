@@ -98,3 +98,23 @@
   .nop-table td::before { content: attr(data-label); color: var(--nop-muted); font-size: 0.78rem; text-align: left; flex: none; max-width: 45%; }
   .nop-table .num { white-space: normal; }
 }
+
+/* Tick boxes, coding badges, the split editor and bookkeeping forms. */
+.nop-table .nop-tick { width: 2rem; text-align: center; }
+.nop-table .nop-tick input { width: 1.05rem; height: 1.05rem; accent-color: var(--nop-green); }
+.nop-code { display: inline-block; padding: 0.05rem 0.45rem; border-radius: 3px; font-size: 0.74rem; font-weight: 600; border: 1px solid; white-space: nowrap; }
+.nop-code.clear { color: var(--nop-green); border-color: var(--nop-green); background: var(--nop-soft); }
+.nop-code.likely { color: #1f5a46; border-color: #8fb3a4; background: #f1f6f3; }
+.nop-code.guess { color: var(--nop-darkgold); border-color: var(--nop-gold); background: #fbf6ea; }
+.nop-code.ask { color: var(--nop-red); border-color: var(--nop-red); background: #fbeeee; }
+.nop-panel { border: 1px solid var(--nop-line); border-left: 3px solid var(--nop-green); background: var(--nop-white); padding: 0.9rem 1rem; margin: 0.75rem 0; }
+.nop-panel h3 { margin: 0 0 0.6rem; font-size: 0.95rem; color: var(--nop-green); }
+.nop-field select, .nop-field input, .nop-field textarea { font: inherit; }
+.nop-split-row { display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr) minmax(7rem, 1fr) minmax(8rem, 2fr) auto; gap: 0.5rem; align-items: end; margin-bottom: 0.5rem; }
+.nop-mini { font-size: 0.8rem; }
+.nop-ok-text { color: var(--nop-green); font-weight: 600; }
+.nop-bad-text { color: var(--nop-red); font-weight: 600; }
+@media (max-width: 720px) {
+  .nop-split-row { grid-template-columns: 1fr 1fr; }
+  .nop-table td.nop-tick { text-align: left; }
+}

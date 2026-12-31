@@ -1,9 +1,9 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { nopAudit, rowsOf, type Runner } from "./audit";
 import { compareTotals, seedTotals, type Check } from "./totals";
+import { bankFingerprint } from "./bank";
 
 /**
  * Loads the company's data from the portal package's seed files (01 to 13).
@@ -215,7 +215,7 @@ export async function importSeeds(seeds: SeedSet, actor: string): Promise<Import
       if (isCash) {
         const last = lines[lines.length - 1];
         const desc = String(last.bank_description ?? first.bank_description ?? "");
-        const fp = createHash("sha256").update([bankId, String(first.date), (net / 100).toFixed(2), desc, last.bank_balance ?? ""].join("|")).digest("hex");
+        const fp = bankFingerprint(bankId!, String(first.date), net, desc, last.bank_balance == null ? null : cents(last.bank_balance));
         bankTxnId = await idOf(tx, sql`insert into nop.bank_txn (bank_account_id, posted_on, type, description, amount, balance, fingerprint, occurrence)
           values (${bankId}, ${String(first.date)}::date, ${str(first.bank_type)}, ${desc}, ${(net / 100).toFixed(2)}, ${num(last.bank_balance)}, ${fp}, 1)
           on conflict (bank_account_id, fingerprint, occurrence) do update set posted_on = excluded.posted_on returning id`);
