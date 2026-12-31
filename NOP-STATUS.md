@@ -91,11 +91,30 @@ and known problems, so the work can continue in another chat.
 - Setup adds columns (values detail, photos, inventory location) and `update_run`,
   so Settings asks to run setup again after this deploy.
 
+### Phase 2, part 3: Documents and Overview (tested)
+- Documents: choose several files or a zip; zips open in the browser and each
+  file is filed from its name and folder (`src/lib/nop/classify.ts`, rules only,
+  no AI): category, property (street number and name, appraisal account,
+  insurer, or the county or town of a single owned property), year, and
+  "highly confidential" for EIN letters. The owner checks every row before
+  saving; a file the rules cannot place waits for a category. Duplicates are
+  skipped by fingerprint. Filters by property, year and category, search,
+  re-filing, and a 30-day trash (removed for good after 30 days, with its
+  pieces; every step audited). A "Prospects" category holds prospect files
+  until the Prospects tab (phase 6).
+- Overview: needs attention (overdue reminders, rent not in after the 5th,
+  bank lines waiting for an account, insurance missing or renewing within 45
+  days, leases and loans ending within 90 days, open questions marked "now"),
+  the next five due dates with Done, cash, this month's rent and loan
+  payments (paid or not), and net income so far this year; quick buttons.
+- Reminders: each reminder in the calendar becomes a task when it is within
+  45 days (`src/lib/nop/overview.ts`); "next business day" rolls past
+  weekends only (not holidays). Emails arrive in phase 5.
+- Update files can now close open questions they answer ("answered").
+
 ## Next
 
-- Phase 2, rest: Overview (needs attention, due dates, rent and loan figures) and
-  Documents (zip upload that files each document automatically, search, filters,
-  preview, 30-day trash, receipts attached to ledger lines).
+- Receipts attached to ledger lines (Bookkeeping), with phase 3.
 - Phase 3: Leases, Loans, Insurance, lease templates.
 - Phase 4: the remaining reports, comparisons, drill-down, accountant package.
 - Phase 5: Taxes, reminder emails, the yearly rule update.

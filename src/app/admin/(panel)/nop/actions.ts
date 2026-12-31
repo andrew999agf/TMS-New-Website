@@ -9,8 +9,9 @@ import { ImportMismatch, importSeeds, recordFailedImport, validateSeeds, type Se
 import type { Check } from "@/lib/nop/totals";
 import { canEncrypt, encryptText, maskEin, normalizeEin } from "@/lib/nop/crypto";
 import { nopAudit, rowsOf } from "@/lib/nop/audit";
-import { fileLink } from "@/lib/nop/files";
+import { fileLink, refileDocument, restoreDocument, trashDocument } from "@/lib/nop/files";
 import { UpdateFileError, applyUpdateFile } from "@/lib/nop/update";
+import { completeTask } from "@/lib/nop/overview";
 
 type Done = { ok: true; message: string } | { ok: false; error: string };
 
@@ -100,12 +101,36 @@ export async function importUpdateFile(text: string, fileName: string): Promise<
   try {
     const r = await applyUpdateFile(String(text ?? "").slice(0, 2_000_000), String(fileName ?? "update.json"), actor.email);
     revalidatePath("/admin/nop", "layout");
-    const parts = [`${r.propertiesChanged} propert${r.propertiesChanged === 1 ? "y" : "ies"} updated`, `${r.valuesSaved} yearly value${r.valuesSaved === 1 ? "" : "s"} saved`, `${r.policiesSaved} insurance polic${r.policiesSaved === 1 ? "y" : "ies"} saved`, `${r.flagsRemoved} warning${r.flagsRemoved === 1 ? "" : "s"} cleared`];
-    const nothing = !r.propertiesChanged && !r.valuesSaved && !r.policiesSaved && !r.flagsRemoved;
+    const parts = [`${r.propertiesChanged} propert${r.propertiesChanged === 1 ? "y" : "ies"} updated`, `${r.valuesSaved} yearly value${r.valuesSaved === 1 ? "" : "s"} saved`, `${r.policiesSaved} insurance polic${r.policiesSaved === 1 ? "y" : "ies"} saved`, `${r.flagsRemoved} warning${r.flagsRemoved === 1 ? "" : "s"} cleared`, ...(r.questionsClosed ? [`${r.questionsClosed} open question${r.questionsClosed === 1 ? "" : "s"} closed`] : [])];
+    const nothing = !r.propertiesChanged && !r.valuesSaved && !r.policiesSaved && !r.flagsRemoved && !r.questionsClosed;
     return { ok: true, message: nothing ? "Already loaded: nothing changed." : `Loaded${r.note ? ` (${r.note})` : ""}: ${parts.join(", ")}.` };
   } catch (e) {
     if (e instanceof UpdateFileError) return { ok: false, error: e.message };
     console.error("[nop] update file:", (e as Error).message);
     return { ok: false, error: "The update file could not be loaded; nothing was changed." };
   }
+}
+
+/** Documents: move to the trash, bring back, or change how one is filed. */
+export async function trashDoc(id: number): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await trashDocument(id, actor.email); revalidatePath("/admin/nop/documents"); return { ok: true, message: "Moved to the trash. It can be restored for 30 days." }; }
+  catch (e) { return { ok: false, error: (e as Error).message }; }
+}
+export async function restoreDoc(id: number): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await restoreDocument(id, actor.email); revalidatePath("/admin/nop/documents"); return { ok: true, message: "Restored." }; }
+  catch (e) { return { ok: false, error: (e as Error).message }; }
+}
+export async function refileDoc(id: number, input: { title: string; category: string; propertyCode: string | null; taxYear: number | null; highlyConfidential: boolean }): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await refileDocument(id, input, actor.email); revalidatePath("/admin/nop/documents"); return { ok: true, message: "Saved." }; }
+  catch (e) { return { ok: false, error: (e as Error).message }; }
+}
+
+/** Overview: mark a due item done. */
+export async function markTaskDone(id: number): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await completeTask(id, actor.email); revalidatePath("/admin/nop"); return { ok: true, message: "Done." }; }
+  catch (e) { return { ok: false, error: (e as Error).message }; }
 }

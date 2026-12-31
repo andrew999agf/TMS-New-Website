@@ -13,6 +13,7 @@ import { nopAudit, rowsOf } from "./audit";
  *   "note": "what this file is",
  *   "properties": [{ "code": "...", "set": { "cad_account": "...", ... }, "values": [{ "year": 2026, "land": 1, "improvements": 1,
  *                    "appraised": 1, "cap_loss": 0, "assessed": 1, "notice": 1, "source": "..." }], "remove_flags": ["CODE"] }],
+ *   "answered": [{ "item": "exact wording of an open question", "answer": "..." }],
  *   "insurance": [{ "property": "...", "insurer": "...", "agent": "...", "policy": "...", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD",
  *                   "premium": 1, "status": "active", "lender_named": false, "details": { } }]
  * }
@@ -21,7 +22,7 @@ import { nopAudit, rowsOf } from "./audit";
  * changes nothing the second time.
  */
 export class UpdateFileError extends Error {}
-export type UpdateResult = { note: string; propertiesChanged: number; valuesSaved: number; flagsRemoved: number; policiesSaved: number };
+export type UpdateResult = { note: string; propertiesChanged: number; valuesSaved: number; flagsRemoved: number; policiesSaved: number; questionsClosed: number };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -44,13 +45,14 @@ export function parseUpdateFile(raw: string): Obj {
   if (!isObj(f) || f.format !== "nop-update-1") throw new UpdateFileError("That is not an NOP update file.");
   if (f.properties != null && !Array.isArray(f.properties)) throw new UpdateFileError("\"properties\" must be a list.");
   if (f.insurance != null && !Array.isArray(f.insurance)) throw new UpdateFileError("\"insurance\" must be a list.");
+  if (f.answered != null && !Array.isArray(f.answered)) throw new UpdateFileError("\"answered\" must be a list.");
   return f;
 }
 
 export async function applyUpdateFile(raw: string, fileName: string, actor: string): Promise<UpdateResult> {
   if (!db) throw new UpdateFileError("The database is not configured.");
   const f = parseUpdateFile(raw);
-  const res: UpdateResult = { note: text(f.note, 300) ?? "", propertiesChanged: 0, valuesSaved: 0, flagsRemoved: 0, policiesSaved: 0 };
+  const res: UpdateResult = { note: text(f.note, 300) ?? "", propertiesChanged: 0, valuesSaved: 0, flagsRemoved: 0, policiesSaved: 0, questionsClosed: 0 };
   await db.transaction(async (tx) => {
     const propId = async (code: unknown) => {
       const r = rowsOf<{ id: number }>(await tx.execute(sql`select id from nop.property where code = ${String(code ?? "")}`))[0];
@@ -127,6 +129,17 @@ export async function applyUpdateFile(raw: string, fileName: string, actor: stri
         await nopAudit(tx, actor, old ? "update" : "create", "insurance_policy", `${id}:${policy}`, old ?? null, now);
         res.policiesSaved++;
       }
+    }
+    // Open questions this file answers: [{ "item": "exact wording", "answer": "..." }]. An item not on the list is an error.
+    for (const a of (f.answered as unknown[] | undefined) ?? []) {
+      if (!isObj(a) || typeof a.item !== "string") throw new UpdateFileError("Each answered entry needs the question's exact wording as \"item\".");
+      const answer = text(a.answer, 2000);
+      const old = rowsOf<Record<string, unknown>>(await tx.execute(sql`select id, status, answer from nop.open_item where item = ${a.item}`))[0];
+      if (!old) throw new UpdateFileError(`No open question reads "${a.item.slice(0, 80)}".`);
+      if (old.status === "closed" && old.answer === answer) continue;
+      await tx.execute(sql`update nop.open_item set status = 'closed', answer = ${answer}, closed_at = now() where id = ${Number(old.id)}`);
+      await nopAudit(tx, actor, "close", "open_item", Number(old.id), { status: old.status, answer: old.answer }, { status: "closed", answer });
+      res.questionsClosed++;
     }
     await tx.execute(sql`insert into nop.update_run (actor, file_name, result) values (${actor}, ${fileName.slice(0, 200)}, ${JSON.stringify(res)}::jsonb)`);
   });
