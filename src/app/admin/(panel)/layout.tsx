@@ -6,6 +6,7 @@ import { getBlocks } from "@/lib/content";
 import { hasDb, db } from "@/db";
 import { admins, timeClockPunches } from "@/db/schema";
 import { and, eq, isNull, desc } from "drizzle-orm";
+import { nopActor } from "@/lib/nop/guard";
 
 // Makes the admin installable as a home-screen app. The manifest is linked here
 // (only on admin pages) rather than via the root app/manifest.ts convention,
@@ -52,8 +53,11 @@ export default async function AdminPanelLayout({
     }
   }
 
+  // New Orleans Properties appears in the sidebar for its owners only.
+  const nop = !!(await nopActor().catch(() => null));
+
   return (
-    <AdminShell user={{ name: session.name, email: session.email, role: session.role, permissions: session.permissions ?? [] }} timeclock={timeclock} logoLight={logoLight} logoDark={logoDark}>
+    <AdminShell user={{ name: session.name, email: session.email, role: session.role, permissions: session.permissions ?? [] }} timeclock={timeclock} logoLight={logoLight} logoDark={logoDark} nop={nop}>
       {stale && <SessionRefresher />}
       {!hasDb && (
         <div className="bg-[var(--c-error)] text-white px-8 py-2 text-sm">

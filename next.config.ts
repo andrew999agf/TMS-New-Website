@@ -62,6 +62,8 @@ const nextConfig: NextConfig = {
       // without this the print engine can be missing in production and the
       // letter routes fail (loudly, by design).
       "node_modules/@sparticuz/chromium/bin/**",
+      // The New Orleans Properties logo, read from disk to put on statement PDFs.
+      "public/nop-brand/nop-logo-horizontal.png",
     ],
   },
   images: {

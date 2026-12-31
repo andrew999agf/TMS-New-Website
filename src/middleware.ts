@@ -3,6 +3,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
 import { canAccessPath } from "@/lib/admin-sections";
 import { BOOKS_COOKIE, verifyBooksToken } from "@/lib/books/session";
 import { isBooksHost } from "@/lib/books/host";
+import { isNopOwnerEmail, isNopPath } from "@/lib/nop/access";
 import { RETIRED_PRACTICE_SLUGS, RETIRED_POST_SLUGS, RETIRED_GLOSSARY_SLUGS } from "@/lib/content/retired";
 
 /**
@@ -154,6 +155,15 @@ export async function middleware(req: NextRequest) {
     url.search = "";
     url.searchParams.set("next", dest);
     return NextResponse.redirect(url);
+  }
+
+  // New Orleans Properties: only the owners named in NOP_OWNER_EMAILS, whatever
+  // their law-firm role. Everyone else gets "page not found", not a hint that
+  // the section exists. (The pages, actions and file routes check again on the
+  // server, against the login table.)
+  if (isNopPath(pathname)) {
+    if (!isNopOwnerEmail(valid.email)) return NextResponse.rewrite(new URL("/admin/__not-found", req.url));
+    return NextResponse.next();
   }
 
   if (!canAccessPath(pathname, valid.role, valid.permissions)) {

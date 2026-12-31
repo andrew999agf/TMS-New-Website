@@ -112,6 +112,7 @@ export function AdminShell({
   timeclock = null,
   logoLight = "",
   logoDark = "",
+  nop = false,
 }: {
   children: React.ReactNode;
   user: { name: string; email: string; role: string; permissions: string[] };
@@ -121,6 +122,8 @@ export function AdminShell({
    *  logo rendered white, then to the firm name text. */
   logoLight?: string;
   logoDark?: string;
+  /** Show New Orleans Properties, LLC: decided on the server (owners only); the NOP pages check again on their own. */
+  nop?: boolean;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -257,6 +260,23 @@ export function AdminShell({
               </Link>
             );
           })}
+
+          {nop && (
+            <Link
+              href="/admin/nop"
+              title={collapsed ? "New Orleans Properties, LLC" : undefined}
+              className={`mt-1 flex items-center gap-3 py-2.5 text-sm transition-colors ${collapsed ? "justify-center px-0" : "px-5"} ${
+                pathname === "/admin/nop" || pathname.startsWith("/admin/nop/")
+                  ? "bg-[var(--c-dark-surface)] text-[var(--c-dark-ink)] border-l-2 border-[var(--c-dark-accent)]"
+                  : "text-[var(--c-dark-ink-muted)] hover:text-[var(--c-dark-ink)] border-l-2 border-transparent"
+              }`}
+              data-testid="nav-nop"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/nop-brand/nop-mark-on-dark.png" alt="" aria-hidden="true" className="h-[18px] w-[13px] shrink-0 object-contain" />
+              {!collapsed && <span className="truncate">New Orleans Properties, LLC</span>}
+            </Link>
+          )}
 
           {caseTools.length > 0 && (
             <div className="mt-4 border-t border-[var(--c-dark-border)] pt-3">

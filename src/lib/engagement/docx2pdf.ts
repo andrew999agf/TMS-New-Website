@@ -32,7 +32,8 @@ const PAGE_CSS = `
   .docx-wrapper > section.docx:last-child { break-after: auto; }
 `;
 
-async function launchBrowser() {
+/** Also used to print New Orleans Properties statements to PDF (src/lib/nop/pdf.ts). */
+export async function launchBrowser() {
   const puppeteer = await import("puppeteer-core");
   if (process.env.CHROMIUM_PATH) {
     return puppeteer.launch({

@@ -1,0 +1,100 @@
+/* New Orleans Properties, LLC — its own look inside the admin portal (brand/BRAND.md).
+   Everything is scoped under .nop so the rest of the portal keeps its own style.
+   Gold is used for lines and small accents only; text uses deep green, ink or dark gold. */
+.nop {
+  --nop-green: #034333;
+  --nop-soft: #e6eeea;
+  --nop-gold: #b18731;
+  --nop-darkgold: #7a5a17;
+  --nop-cream: #fdfbf5;
+  --nop-ink: #1e2422;
+  --nop-muted: #4d5a55;
+  --nop-line: #ddd5c2;
+  --nop-red: #a32d2d;
+  --nop-white: #ffffff;
+  background: var(--nop-cream);
+  color: var(--nop-ink);
+  min-height: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.nop a { color: var(--nop-green); }
+.nop :focus-visible { outline: 2px solid var(--nop-green); outline-offset: 2px; }
+.nop .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Slim header with the logo, a thin gold rule beneath */
+.nop-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.5rem; background: var(--nop-white); border-bottom: 1px solid var(--nop-gold); }
+.nop-header img { height: 44px; width: auto; }
+.nop-header .nop-who { font-size: 0.75rem; color: var(--nop-muted); text-align: right; }
+
+/* Tabs across the top; scroll sideways on a phone */
+.nop-tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: thin; background: var(--nop-white); border-bottom: 1px solid var(--nop-line); padding: 0 1rem; -webkit-overflow-scrolling: touch; }
+.nop-tabs a { flex: none; padding: 0.8rem 0.85rem 0.7rem; font-size: 0.9rem; color: var(--nop-ink); text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+.nop-tabs a:hover { color: var(--nop-green); }
+.nop-tabs a[aria-current="page"] { color: var(--nop-green); font-weight: 600; border-bottom-color: var(--nop-gold); }
+
+.nop-body { padding: 1.5rem; max-width: 80rem; }
+.nop-title { font-family: var(--nop-title-font), Georgia, "Times New Roman", serif; font-size: 1.6rem; line-height: 1.2; color: var(--nop-green); letter-spacing: 0.02em; margin: 0; }
+.nop-sub { margin: 0.35rem 0 0; color: var(--nop-muted); font-size: 0.92rem; max-width: 52rem; }
+.nop-section { margin-top: 1.5rem; background: var(--nop-white); border: 1px solid var(--nop-line); border-radius: 4px; }
+.nop-section > h2 { margin: 0; padding: 0.85rem 1.1rem; font-size: 1rem; font-weight: 600; color: var(--nop-green); border-bottom: 1px solid var(--nop-line); }
+.nop-section > .nop-pad, .nop-pad { padding: 1rem 1.1rem; }
+.nop-muted { color: var(--nop-muted); }
+.nop-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.nop-stat { background: var(--nop-white); border: 1px solid var(--nop-line); border-top: 2px solid var(--nop-gold); border-radius: 4px; padding: 0.9rem 1rem; }
+.nop-stat .label { font-size: 0.78rem; color: var(--nop-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.nop-stat .value { margin-top: 0.3rem; font-size: 1.35rem; color: var(--nop-green); font-weight: 600; }
+
+/* Plain-words status, never color alone */
+.nop-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 3px; font-size: 0.75rem; font-weight: 600; border: 1px solid currentColor; }
+.nop-badge.ok { color: var(--nop-green); background: var(--nop-soft); }
+.nop-badge.warn { color: var(--nop-darkgold); background: #fbf3df; }
+.nop-badge.bad { color: var(--nop-red); background: #fbeaea; }
+.nop-alert { border: 1px solid var(--nop-red); border-left-width: 4px; background: #fbeaea; color: #5c1717; padding: 0.75rem 1rem; border-radius: 3px; }
+.nop-note { border: 1px solid var(--nop-line); border-left: 3px solid var(--nop-gold); background: var(--nop-white); padding: 0.75rem 1rem; border-radius: 3px; }
+
+/* Buttons and form fields */
+.nop-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: 3px; font-size: 0.88rem; font-weight: 600; border: 1px solid var(--nop-green); background: var(--nop-green); color: var(--nop-white); cursor: pointer; text-decoration: none; }
+.nop-btn:hover { background: #022b21; }
+/* Links styled as buttons keep the button's colors, not the link color. */
+.nop a.nop-btn, .nop a.nop-btn:visited, .nop a.nop-btn:hover { color: var(--nop-white); text-decoration: none; }
+.nop a.nop-btn-quiet, .nop a.nop-btn-quiet:visited, .nop a.nop-btn-quiet:hover { color: var(--nop-green); }
+.nop-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.nop-btn-quiet { background: var(--nop-white); color: var(--nop-green); }
+.nop-btn-quiet:hover { background: var(--nop-soft); }
+.nop label.nop-field { display: block; font-size: 0.82rem; color: var(--nop-ink); }
+.nop .nop-input, .nop-field input, .nop-field select, .nop-field textarea { display: block; width: 100%; margin-top: 0.25rem; padding: 0.45rem 0.6rem; border: 1px solid var(--nop-line); border-radius: 3px; background: var(--nop-white); color: var(--nop-ink); font-size: 0.9rem; }
+.nop-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+
+/* Empty, loading and error states */
+.nop-empty { padding: 2rem 1.25rem; text-align: center; color: var(--nop-muted); border: 1px dashed var(--nop-line); border-radius: 4px; background: var(--nop-white); }
+.nop-empty h3 { margin: 0 0 0.35rem; color: var(--nop-green); font-size: 1rem; }
+.nop-empty p { margin: 0 auto 0.9rem; max-width: 34rem; }
+
+/* Tables: money right-aligned; on a phone each row is a card */
+.nop-table { background: var(--nop-white); }
+.nop-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--nop-line); }
+.nop-search { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--nop-line); border-radius: 3px; padding: 0.3rem 0.5rem; color: var(--nop-muted); }
+.nop-search input { border: 0; outline: none; background: transparent; min-width: 10rem; color: var(--nop-ink); font-size: 0.88rem; }
+.nop-filter { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; }
+.nop-filter select { border: 1px solid var(--nop-line); border-radius: 3px; padding: 0.3rem; background: var(--nop-white); }
+.nop-count { margin-left: auto; font-size: 0.8rem; color: var(--nop-muted); }
+.nop-table table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.nop-table th { text-align: left; font-weight: 600; color: var(--nop-green); border-bottom: 1px solid var(--nop-gold); padding: 0; }
+.nop-table th button { all: unset; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.55rem 0.75rem; cursor: pointer; }
+.nop-table th button:focus-visible { outline: 2px solid var(--nop-green); }
+.nop-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--nop-line); vertical-align: top; }
+.nop-table tr:hover td { background: var(--nop-soft); }
+.nop-table .num { text-align: right; white-space: nowrap; }
+.nop-table th.num button { justify-content: flex-end; width: 100%; box-sizing: border-box; }
+@media (max-width: 720px) {
+  .nop-body { padding: 1rem; }
+  .nop-header { padding: 0.7rem 1rem; }
+  .nop-header img { height: 34px; }
+  .nop-header .nop-who { display: none; }
+  .nop-table thead { display: none; }
+  .nop-table table, .nop-table tbody, .nop-table tr, .nop-table td { display: block; width: 100%; box-sizing: border-box; }
+  .nop-table tr { border-bottom: 1px solid var(--nop-gold); padding: 0.4rem 0; }
+  .nop-table td { border: 0; padding: 0.25rem 0.9rem; display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
+  .nop-table td::before { content: attr(data-label); color: var(--nop-muted); font-size: 0.78rem; text-align: left; flex: none; max-width: 45%; }
+  .nop-table .num { white-space: normal; }
+}
