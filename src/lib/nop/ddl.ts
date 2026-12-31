@@ -126,6 +126,16 @@ export const NOP_DDL: string[] = [
      select id, encode(sha256(convert_to(bank_account_id::text || '|' || to_char(posted_on, 'YYYY-MM-DD') || '|' || to_char(amount, 'FM9999999999990.00') || '|' ||
        upper(btrim(regexp_replace(description, '\\s+', ' ', 'g'))) || '|' || coalesce(to_char(balance, 'FM9999999999990.00'), ''), 'UTF8')), 'hex') as fp from nop.bank_txn) f
    where f.id = t.id and t.fingerprint <> f.fp`,
+  // Phase 2: appraisal detail by year, property photos, and inventory at any location (not only NOP's properties).
+  `alter table nop.property_value add column if not exists assessed numeric(14,2)`,
+  `alter table nop.property_value add column if not exists cap_loss numeric(14,2)`,
+  `alter table nop.property_value add column if not exists source text`,
+  `alter table nop.property add column if not exists photo_document_id bigint references nop.document`,
+  `alter table nop.asset add column if not exists location text`,
+  `alter table nop.asset add column if not exists photo_document_id bigint references nop.document`,
+  `alter table nop.asset add column if not exists created_by text`,
+  `alter table nop.asset add column if not exists created_at timestamptz not null default now()`,
+  `create table if not exists nop.update_run (id bigint generated always as identity primary key, at timestamptz not null default now(), actor text not null, file_name text, result jsonb not null default '{}')`,
   `create table if not exists nop.statement_note (year int primary key, body text not null default '', updated_by text, updated_at timestamptz not null default now())`,
   `create table if not exists nop.import_run (id bigint generated always as identity primary key, at timestamptz not null default now(), actor text not null, source text not null, result text not null, inserted jsonb not null default '{}', checks jsonb not null default '[]')`,
 

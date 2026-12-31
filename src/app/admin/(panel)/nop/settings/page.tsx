@@ -4,7 +4,7 @@ import { nopOwnerEmails } from "@/lib/nop/access";
 import { nopStatus } from "@/lib/nop/setup";
 import { canEncrypt, maskEin } from "@/lib/nop/crypto";
 import { rowsOf } from "@/lib/nop/audit";
-import { NopEinForm, NopImport, NopSetupButton, ChecksTable } from "@/components/nop/NopSettingsClient";
+import { NopEinForm, NopImport, NopSetupButton, NopUpdateFile, ChecksTable } from "@/components/nop/NopSettingsClient";
 import { NopAuditTable } from "@/components/nop/NopAuditTable";
 import type { Check } from "@/lib/nop/totals";
 
@@ -60,6 +60,14 @@ export default async function NopSettings() {
               Import history: {runs.map((r) => `${new Date(r.at).toLocaleDateString("en-US", { timeZone: "America/Chicago" })} ${r.result}`).join(" · ")}
             </p>
           )}
+        </div>
+      </section>
+
+      <section className="nop-section" data-testid="nop-step-update">
+        <h2>3. Load update files</h2>
+        <div className="nop-pad">
+          <p style={{ marginTop: 0 }}>Facts that came after the package, such as an appraisal record or a new insurance policy, come as a small update file. Load each one here once; loading the same file again changes nothing.</p>
+          {status.seeded ? <NopUpdateFile /> : <p className="nop-muted" style={{ margin: 0 }}>Import the company&apos;s data first.</p>}
         </div>
       </section>
 

@@ -23,7 +23,7 @@ export const LINK_SECONDS = 5 * 60;
 
 export const DOCUMENT_CATEGORIES = [
   "Company records", "Deeds and closings", "Loans", "Leases", "Insurance", "Property tax", "Tax returns",
-  "Bank statements", "Receipts", "Bills", "Surveys and plans", "Templates",
+  "Bank statements", "Receipts", "Bills", "Surveys and plans", "Templates", "Photos",
 ] as const;
 
 export type DocumentRow = {

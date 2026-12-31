@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import JSZip from "jszip";
 import { CheckCircle2, FileUp, XCircle } from "lucide-react";
-import { importNop, saveEin, setupNop, type ImportOutcome } from "@/app/admin/(panel)/nop/actions";
+import { importNop, importUpdateFile, saveEin, setupNop, type ImportOutcome } from "@/app/admin/(panel)/nop/actions";
 import { NopTable } from "./NopTable";
 import { fmtMoney } from "@/lib/nop/format";
 import type { Check } from "@/lib/nop/totals";
@@ -143,5 +143,28 @@ export function NopEinForm({ masked, canStore }: { masked: string; canStore: boo
       ) : <p className="nop-muted">The EIN can be entered once the encryption key (NOP_DATA_KEY) is set in Vercel.</p>}
       {msg && <p role="status" className={msg.ok ? "" : "nop-alert"} style={{ marginTop: "0.6rem" }} data-testid="nop-ein-msg">{msg.text}</p>}
     </form>
+  );
+}
+
+/** Load an NOP update file (JSON): later facts such as an appraisal record or a new insurance policy. */
+export function NopUpdateFile() {
+  const router = useRouter();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div>
+      <label className="nop-btn nop-btn-quiet" style={{ cursor: "pointer" }}>
+        <FileUp size={15} aria-hidden="true" /> Choose an update file
+        <input type="file" accept=".json,application/json" className="sr-only" data-testid="nop-update-file" onChange={async (e) => {
+          const f = e.target.files?.[0]; e.target.value = "";
+          if (!f) return;
+          if (f.size > 2_000_000) { setMsg({ ok: false, text: "That file is too large to be an update file." }); return; }
+          const text = await f.text();
+          start(async () => { const r = await importUpdateFile(text, f.name); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) router.refresh(); });
+        }} />
+      </label>
+      {pending && <span className="nop-muted" style={{ marginLeft: "0.6rem" }}>Loading…</span>}
+      {msg && <p className={msg.ok ? "nop-note" : "nop-alert"} role={msg.ok ? "status" : "alert"} data-testid="nop-update-msg" style={{ marginBottom: 0 }}>{msg.text}</p>}
+    </div>
   );
 }

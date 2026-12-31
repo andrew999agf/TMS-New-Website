@@ -10,6 +10,7 @@ import type { Check } from "@/lib/nop/totals";
 import { canEncrypt, encryptText, maskEin, normalizeEin } from "@/lib/nop/crypto";
 import { nopAudit, rowsOf } from "@/lib/nop/audit";
 import { fileLink } from "@/lib/nop/files";
+import { UpdateFileError, applyUpdateFile } from "@/lib/nop/update";
 
 type Done = { ok: true; message: string } | { ok: false; error: string };
 
@@ -90,4 +91,21 @@ export async function saveStatementNotes(year: number, body: string): Promise<Do
   await nopAudit(db, actor.email, "update", "statement_notes", year, before == null ? null : { chars: before.length }, { chars: text.length });
   revalidatePath("/admin/nop/reports");
   return { ok: true, message: "Notes saved." };
+}
+
+/** Load an update file (a later appraisal record, a new policy). Same file twice changes nothing. */
+export async function importUpdateFile(text: string, fileName: string): Promise<Done> {
+  const actor = await requireNopOwner();
+  if (!(await nopTablesReady())) return { ok: false, error: "Run \"Set up NOP\" first." };
+  try {
+    const r = await applyUpdateFile(String(text ?? "").slice(0, 2_000_000), String(fileName ?? "update.json"), actor.email);
+    revalidatePath("/admin/nop", "layout");
+    const parts = [`${r.propertiesChanged} propert${r.propertiesChanged === 1 ? "y" : "ies"} updated`, `${r.valuesSaved} yearly value${r.valuesSaved === 1 ? "" : "s"} saved`, `${r.policiesSaved} insurance polic${r.policiesSaved === 1 ? "y" : "ies"} saved`, `${r.flagsRemoved} warning${r.flagsRemoved === 1 ? "" : "s"} cleared`];
+    const nothing = !r.propertiesChanged && !r.valuesSaved && !r.policiesSaved && !r.flagsRemoved;
+    return { ok: true, message: nothing ? "Already loaded: nothing changed." : `Loaded${r.note ? ` (${r.note})` : ""}: ${parts.join(", ")}.` };
+  } catch (e) {
+    if (e instanceof UpdateFileError) return { ok: false, error: e.message };
+    console.error("[nop] update file:", (e as Error).message);
+    return { ok: false, error: "The update file could not be loaded; nothing was changed." };
+  }
 }

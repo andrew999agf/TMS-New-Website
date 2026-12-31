@@ -8,7 +8,8 @@ import { nopAudit, rowsOf } from "./audit";
 export async function nopTablesReady(): Promise<boolean> {
   if (!db) return false;
   try {
-    const r = rowsOf<{ ok: boolean }>(await db.execute(sql`select to_regclass('nop.import_run') is not null and to_regclass('nop.file_chunk') is not null and to_regclass('nop.audit_log') is not null and to_regclass('nop.statement_note') is not null and to_regclass('nop.bank_import') is not null as ok`));
+    const r = rowsOf<{ ok: boolean }>(await db.execute(sql`select to_regclass('nop.import_run') is not null and to_regclass('nop.file_chunk') is not null and to_regclass('nop.audit_log') is not null and to_regclass('nop.statement_note') is not null and to_regclass('nop.bank_import') is not null and to_regclass('nop.update_run') is not null
+      and exists (select 1 from information_schema.columns where table_schema = 'nop' and table_name = 'asset' and column_name = 'location') as ok`));
     return !!r[0]?.ok;
   } catch {
     return false;

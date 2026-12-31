@@ -68,12 +68,34 @@ and known problems, so the work can continue in another chat.
 - Setup adds `nop.bank_import` and rewrites existing bank fingerprints to the shared
   rule, so Settings asks to run setup once more after this deploy.
 
+### Phase 2, part 2: Properties (tested)
+- Cards (`src/lib/nop/properties.ts`): photo, value, loan owed (from the schedule),
+  rent (signed leases; an unsigned lease shows with its start date), average monthly
+  costs over the last 12 months, insurance status, warnings. Ridglea shows as leased
+  in with rent paid; never value or loan.
+- Property page: details, plain-words warnings, rooms at 115 W. River with stated
+  rent and a ballpark at the lease's rate per sq ft, values and property tax by year
+  (tax paid from bank lines coded 6500; protest fees from 6450), loan, leases,
+  insurance (the package's "missing" placeholder is hidden once a real policy is
+  on file), income and expenses, documents, inventory.
+- No night log: the owners did not keep one (OWNER_USE warning says so).
+- Inventory at 115 W. River, 4121 Middlebrook and 526 Broadway, Meridian (not an
+  NOP property): quick entry with camera, "Gone" for sold items, CSV, a printable
+  list (`/api/nop/inventory?format=print`), and January 1 totals by place and owner.
+- Photos: upload (stored privately as Photos documents). Street View works once
+  `GOOGLE_MAPS_API_KEY` is set in Vercel; without it the button is off.
+- Update files (`src/lib/nop/update.ts`, Settings step 3): later facts load as a
+  small JSON file, never in code. The first one (sent to the owner, not in git)
+  carries 115 W. River's appraisal record R20592 (2016 to 2026) and the 2026-27
+  Wesco/AmTrust policy WBP2131242 00, and clears "insurance not confirmed".
+- Setup adds columns (values detail, photos, inventory location) and `update_run`,
+  so Settings asks to run setup again after this deploy.
+
 ## Next
 
-- Phase 2, rest: Overview (needs attention, due dates, rent and loan figures),
-  Properties (cards, property pages, spaces, values, inventory, night log), Documents
-  (search, filters, preview, 30-day trash, receipts attached to ledger lines, filing
-  the owners' records).
+- Phase 2, rest: Overview (needs attention, due dates, rent and loan figures) and
+  Documents (zip upload that files each document automatically, search, filters,
+  preview, 30-day trash, receipts attached to ledger lines).
 - Phase 3: Leases, Loans, Insurance, lease templates.
 - Phase 4: the remaining reports, comparisons, drill-down, accountant package.
 - Phase 5: Taxes, reminder emails, the yearly rule update.
@@ -96,6 +118,7 @@ and known problems, so the work can continue in another chat.
 |---|---|---|
 | `NOP_OWNER_EMAILS` | Who can see NOP | Comma-separated sign-in emails. Unset means max@texaslawsmith.com only. |
 | `NOP_DATA_KEY` | Encrypting the EIN | 32 random bytes as 64 hex characters (for example `openssl rand -hex 32`). |
+| `GOOGLE_MAPS_API_KEY` | Optional: Street View photos | A Google Maps Platform key with the Street View Static API enabled. |
 | `DATABASE_URL`, `AUTH_SECRET` | Already set | — |
 
 ## Known problems and open points
