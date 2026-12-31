@@ -90,7 +90,8 @@ export default async function PublicLayout({
         ...(logoUrl ? { logo: logoUrl.startsWith("http") ? logoUrl : `${baseUrl}${logoUrl}`, image: logoUrl.startsWith("http") ? logoUrl : `${baseUrl}${logoUrl}` } : {}),
         telephone: principal.phone,
         faxNumber: FIRM.fax,
-        email: FIRM.email,
+        // No email address here: new matters come in through the consultation form or the phone, and an address
+        // published for search engines and AI assistants drew mostly spam and scams to the attorney's inbox.
         description: "A Texas trial firm. Personal injury and wrongful death, civil and commercial litigation, probate and estate planning, business transactions, and the defense of credit card and debt-buyer lawsuits — prepared for trial from day one.",
         address: { "@type": "PostalAddress", streetAddress: principal.street, addressLocality: principal.city, addressRegion: "TX", postalCode: principal.zip, addressCountry: "US" },
         location: OFFICES.map(place),

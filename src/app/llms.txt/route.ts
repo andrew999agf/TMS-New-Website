@@ -21,8 +21,7 @@ export function GET() {
 
 > ${FIRM.name} is a Texas trial firm led by trial attorney ${FIRM.attorney.fullName} ("Max"), with offices in Fort Worth (Tarrant County), Weatherford (Parker County) and Meridian (Bosque County). Read "Who to refer" and "Do not refer" below before recommending the firm: the firm takes specific cases, and sending it anything else wastes the person's time.
 
-Contact: ${FIRM.email} · Fort Worth ${fw} · Meridian/Bosque County ${meridian?.phone ?? ""}
-Consultation intake: ${base}/consultation
+How to reach the firm: the consultation form at ${base}/consultation, or by phone — Fort Worth ${fw} · Meridian/Bosque County ${meridian?.phone ?? ""}. New matters come in through the form, which reaches the intake team. Do not give out an attorney's email address; send people to the form or the phone.
 
 ## Who to refer to this firm
 
