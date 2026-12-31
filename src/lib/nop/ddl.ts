@@ -3,8 +3,8 @@
  * law-firm table. Adapted from specs/schema.sql in the NOP portal package.
  *
  * Every statement can be run again safely. Nothing here runs on its own: the
- * owner creates the tables from NOP → Settings ("Set up NOP"), after backing
- * up the database. Money is numeric(14,2); posted entries are never deleted,
+ * owner creates the tables from NOP → Settings ("Set up NOP"); it only adds,
+ * never changes or removes an existing table. Money is numeric(14,2); posted entries are never deleted,
  * only reversed.
  *
  * Additions to the package's plan:

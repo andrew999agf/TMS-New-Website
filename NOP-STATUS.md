@@ -6,13 +6,14 @@ and known problems, so the work can continue in another chat.
 
 ## Where it lives
 
-- Branch: `claude/maxwell-smith-firm-site-6hcesd` (preview only). The
-  production branch `claude/maxwell-smith-firm-site-ddb4g1` does not have NOP yet.
+- Live on the production branch `claude/maxwell-smith-firm-site-ddb4g1` (and the
+  session branch `claude/maxwell-smith-firm-site-6hcesd`), at the owner's request.
 - Pages: `src/app/admin/(panel)/nop/` (one folder per tab), styles in `nop.css`.
 - Code: `src/lib/nop/`, components in `src/components/nop/`, API routes in `src/app/api/nop/`.
 - Database: its own `nop` schema, created by `src/lib/nop/ddl.ts` when an owner
-  presses "Set up NOP" in NOP → Settings (after backing up the database). Never
-  added to the law firm's "Database updates".
+  presses "Set up NOP" in NOP → Settings. It only adds (create if not exists);
+  nothing the law firm uses is changed or removed. Never added to the law firm's
+  "Database updates".
 
 ## Done
 

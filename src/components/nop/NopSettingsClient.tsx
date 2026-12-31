@@ -11,18 +11,13 @@ import type { Check } from "@/lib/nop/totals";
 
 export function NopSetupButton() {
   const router = useRouter();
-  const [backedUp, setBackedUp] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
     <div>
-      <label className="nop-row" style={{ alignItems: "center", gap: "0.5rem" }}>
-        <input type="checkbox" checked={backedUp} onChange={(e) => setBackedUp(e.target.checked)} data-testid="nop-backup-ok" />
-        <span>I have backed up the database (see the steps above).</span>
-      </label>
       <p style={{ marginTop: "0.75rem" }}>
-        <button type="button" className="nop-btn" disabled={!backedUp || pending} data-testid="nop-setup"
-          onClick={() => start(async () => { const r = await setupNop(backedUp); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>
+        <button type="button" className="nop-btn" disabled={pending} data-testid="nop-setup"
+          onClick={() => start(async () => { const r = await setupNop(); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>
           {pending ? "Setting up…" : "Set up NOP"}
         </button>
       </p>

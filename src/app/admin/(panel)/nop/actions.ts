@@ -13,10 +13,13 @@ import { fileLink } from "@/lib/nop/files";
 
 type Done = { ok: true; message: string } | { ok: false; error: string };
 
-/** Create the NOP tables (after the owner has backed up the database). Safe to press again. */
-export async function setupNop(confirmedBackup: boolean): Promise<Done> {
+/**
+ * Create the NOP tables. Only adds: a new `nop` section of the database, with
+ * "create … if not exists" throughout; nothing existing is changed or removed.
+ * Safe to press again.
+ */
+export async function setupNop(): Promise<Done> {
   const actor = await requireNopOwner();
-  if (!confirmedBackup) return { ok: false, error: "Tick the box to confirm the database backup first." };
   try {
     await createNopTables(actor.email);
     revalidatePath("/admin/nop", "layout");

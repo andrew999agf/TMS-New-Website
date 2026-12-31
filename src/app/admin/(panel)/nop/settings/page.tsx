@@ -37,12 +37,7 @@ export default async function NopSettings() {
             <p style={{ margin: 0 }}>The company&apos;s tables are in their own private section of the database (&ldquo;nop&rdquo;), apart from every law-firm table.</p>
           ) : (
             <>
-              <p style={{ marginTop: 0 }}>This creates the company&apos;s tables in their own section of the database. It adds; it changes nothing that exists. Back up the database first:</p>
-              <ol className="nop-muted" style={{ paddingLeft: "1.2rem" }}>
-                <li>Open <strong>console.neon.tech</strong> and choose the website&apos;s project.</li>
-                <li>Open <strong>Branches</strong>, press <strong>New branch</strong>, name it <strong>backup-before-nop</strong>, and create it from the main branch as of <strong>now</strong>.</li>
-                <li>Come back here, tick the box, and press <strong>Set up NOP</strong>.</li>
-              </ol>
+              <p style={{ marginTop: 0 }}>This creates the company&apos;s tables in their own section of the database. It only adds: nothing the law firm uses is changed or removed.</p>
               <NopSetupButton />
             </>
           )}
