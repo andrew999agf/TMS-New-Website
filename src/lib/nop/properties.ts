@@ -1,9 +1,8 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { nopAudit, rowsOf } from "./audit";
-import { finishUpload, putChunk, startUpload, CHUNK_BYTES } from "./files";
+import { saveFile } from "./files";
 
 /**
  * Properties: the card for each one, its page, the rooms at 115 W. River with
@@ -219,11 +218,7 @@ export type PropertyDetail = NonNullable<Awaited<ReturnType<typeof propertyDetai
 /* ------------------------------ photos ------------------------------ */
 
 async function storeBytes(data: Buffer, meta: { title: string; originalName: string; mime: string; propertyCode: string | null; notes?: string }, actor: string): Promise<number> {
-  const sha = createHash("sha256").update(data).digest("hex");
-  const id = await startUpload({ title: meta.title, originalName: meta.originalName, category: "Photos", bytes: data.length, mime: meta.mime, sha256: sha, propertyCode: meta.propertyCode, notes: meta.notes ?? null }, actor);
-  for (let i = 0, n = 0; i < data.length; i += CHUNK_BYTES, n++) await putChunk(id, n, data.subarray(i, i + CHUNK_BYTES));
-  await finishUpload(id, actor);
-  return id;
+  return saveFile(data, { ...meta, category: "Photos" }, actor);
 }
 
 /** Use an uploaded photo (a Photos document) as the property's card photo. */

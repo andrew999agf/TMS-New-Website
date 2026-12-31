@@ -196,3 +196,14 @@ export async function filingHints(): Promise<{ code: string; address: string; wo
     return { code: p.code, address: p.address, words: [...words] };
   });
 }
+
+/** Save a file made on the server (a filled lease, a letter) into private storage. */
+export async function saveFile(data: Buffer, meta: { title: string; originalName: string; category: string; mime: string; propertyCode?: string | null; notes?: string | null; leaseId?: number | null; loanId?: number | null; taxYear?: number | null }, actor: string): Promise<number> {
+  if (!db) throw new Error("The database is not configured.");
+  const sha = createHash("sha256").update(data).digest("hex");
+  const id = await startUpload({ title: meta.title, originalName: meta.originalName, category: meta.category, bytes: data.length, mime: meta.mime, sha256: sha, propertyCode: meta.propertyCode ?? null, notes: meta.notes ?? null, taxYear: meta.taxYear ?? null }, actor);
+  for (let i = 0, n = 0; i < data.length; i += CHUNK_BYTES, n++) await putChunk(id, n, data.subarray(i, i + CHUNK_BYTES));
+  await finishUpload(id, actor);
+  if (meta.leaseId || meta.loanId) await db.execute(sql`update nop.document set lease_id = ${meta.leaseId ?? null}, loan_id = ${meta.loanId ?? null} where id = ${id}`);
+  return id;
+}

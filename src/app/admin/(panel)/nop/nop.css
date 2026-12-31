@@ -140,3 +140,8 @@
 @media (max-width: 720px) { .nop-hero { grid-template-columns: 1fr; } }
 .nop-filter select { max-width: 16rem; }
 @media (max-width: 720px) { .nop-filter select { max-width: 55vw; } .nop-filter { min-width: 0; } }
+.nop-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem 0.9rem; }
+.nop-tpl-grid textarea { width: 100%; font: inherit; }
+.nop-back { display: inline-flex; align-items: center; gap: 0.3rem; }
+.nop-text { font-size: 0.92rem; }
+.nop-text h3 { font-family: inherit; }

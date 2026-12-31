@@ -112,10 +112,54 @@ and known problems, so the work can continue in another chat.
   weekends only (not holidays). Emails arrive in phase 5.
 - Update files can now close open questions they answer ("answered").
 
+### Phase 3: Leases, Loans, Insurance, lease templates (tested)
+- Leases (`src/lib/nop/leases.ts`): NOP collecting and NOP paying views; each
+  lease shows parties, term, rent (base plus taxes-and-insurance estimate for
+  triple net), deposit, related-party badge, signed copy, versions, consent,
+  fair rent support, rent history and balance due. Monthly charges are made
+  for active leases through the current month (a lease with no start date
+  starts with the first month of the books). Rent lines in the books (4000 for
+  rent NOP collects, 6550 for rent it pays) are applied to the oldest open
+  charges; one deposit can cover several charges or part of one. A related
+  lease paid from an owner's personal account (ending 0394) is flagged.
+- Late fees are suggested only for homes NOP rents out, only when the lease
+  has late-fee terms, never above the limit in the tax and law rules, and
+  nothing is charged until an owner approves it. Charges can be waived with a
+  reason (audited).
+- Yearly taxes-and-insurance true-up for triple net leases: estimate billed vs
+  property taxes and insurance paid on the property × the tenant's share, a
+  printable statement, and a charge or credit.
+- Templates (`src/lib/nop/templates.ts`, `lease-docs.ts`): templates 01–06 are
+  read from Documents (category Templates). Form prefilled from the property,
+  lease or loan; refuses blank required fields; preview PDF; saving keeps the
+  Word file and PDF with the lease and creates or updates the draft lease. A
+  lease turns active only after its signed copy is uploaded and confirmed.
+  Related-party leases and loans get the company consent from template 06.
+  115 W. River: a term over three years or a purchase option / right of first
+  refusal is refused, with the reason. The templates' gold fill-in marking is
+  removed from filled values; their wording is unchanged.
+- Loans (`src/lib/nop/loans.ts`): NOP paying and NOP collecting views; balance,
+  rate, payment, maturity and the balloon due then, holder history and change
+  of holder (the original schedule never changes), documents, interest and
+  principal by year. Payments in the books are matched to the schedule in
+  order (one payment can cover two months); rows before the books are marked
+  so. Record a payment as one balanced entry: split the interest out of a bank
+  payment put wholly on the loan account, or record one an owner paid
+  personally (owner contribution). Interest = balance × rate ÷ 12 per month,
+  to the cent, editable. "Terms not confirmed" warning until an owner marks
+  them confirmed. Add a loan with a live schedule (the last payment absorbs
+  rounding and any balloon); it gets its own account. Yearly interest summary
+  (loans NOP pays) and year-end letter (loans NOP made), printable.
+- Insurance (`src/lib/nop/insurance.ts`): every policy by property, add and
+  edit (audited), insurance documents, red "No policy on file" for an owned
+  property with no active policy.
+- Checked: rebuilt schedules match the package's schedules row for row
+  (Middlebrook 118 of 119 rows; its last package row leaves the $342,393.51
+  balloon outside the schedule).
+
 ## Next
 
-- Receipts attached to ledger lines (Bookkeeping), with phase 3.
-- Phase 3: Leases, Loans, Insurance, lease templates.
+- Receipts attached to ledger lines (Bookkeeping).
 - Phase 4: the remaining reports, comparisons, drill-down, accountant package.
 - Phase 5: Taxes, reminder emails, the yearly rule update.
 - Phase 6: Prospects, polish.
@@ -147,5 +191,7 @@ and known problems, so the work can continue in another chat.
   email first would get access.
 - The PDF engine has not been run on Vercel for NOP (it is the same engine the
   engagement letters use).
-- The 115 W. River policy (AmTrust, 2026–27) and the owners' source documents are
-  to be entered through the app (Insurance in phase 3, Documents in phase 2).
+- The 4121 Middlebrook loan terms are still "calculated" until the lender's
+  signed confirmation; mark them confirmed on the loan page when it arrives.
+- The 4121 Middlebrook lease to TMS Law has no signed lease, start date or fair
+  rent support on file; make it from template 02 when ready.

@@ -35,8 +35,8 @@ export default async function NopOverview() {
   const m = (cents: number) => fmtMoney(cents / 100);
   const stats = [
     { label: "Cash, account ending 3137", value: m(o.cash), href: "/admin/nop/bookkeeping?v=ledger", note: "From the books, through the last bank import" },
-    { label: `Rent, ${o.monthLabel}`, value: `${m(o.rent.received)} of ${m(o.rent.expected)}`, href: "/admin/nop/bookkeeping?v=ledger", note: o.rent.rows.map((r) => `${r.label}: ${m(r.received)} of ${m(r.expected)}`).join(" · ") || "No signed leases collecting rent" },
-    { label: `Loan payments, ${o.monthLabel}`, value: m(o.loans.reduce((t, l) => t + l.payment, 0)), href: "/admin/nop/properties", note: o.loans.map((l) => `${l.label} ${fmtDate(l.due)}${l.paid ? " ✓ paid" : ""}`).join(" · ") || "None due" },
+    { label: `Rent, ${o.monthLabel}`, value: `${m(o.rent.received)} of ${m(o.rent.expected)}`, href: "/admin/nop/leases", note: o.rent.rows.map((r) => `${r.label}: ${m(r.received)} of ${m(r.expected)}`).join(" · ") || "No signed leases collecting rent" },
+    { label: `Loan payments, ${o.monthLabel}`, value: m(o.loans.reduce((t, l) => t + l.payment, 0)), href: "/admin/nop/loans", note: o.loans.map((l) => `${l.label} ${fmtDate(l.due)}${l.paid ? " ✓ paid" : ""}`).join(" · ") || "None due" },
     { label: `${o.ytd.year} net income so far`, value: m(o.ytd.net), href: `/admin/nop/reports?from=${o.ytd.year}-01-01&to=${o.today}`, note: `Income ${m(o.ytd.income)} · expenses ${m(o.ytd.expenses)}` },
   ];
   return (
@@ -58,6 +58,7 @@ export default async function NopOverview() {
       <div className="nop-row" style={{ gap: "0.5rem", marginTop: "1rem" }} data-testid="nop-quick">
         <Link className="nop-btn" href="/admin/nop/bookkeeping?v=import">Import bank CSV</Link>
         <Link className="nop-btn nop-btn-quiet" href="/admin/nop/documents">Add document</Link>
+        <Link className="nop-btn nop-btn-quiet" href="/admin/nop/leases" data-testid="nop-quick-rent">Rent and leases</Link>
         <Link className="nop-btn nop-btn-quiet" href="/admin/nop/bookkeeping?v=review">Code bank lines</Link>
         <Link className="nop-btn nop-btn-quiet" href="/admin/nop/reports">Statements</Link>
       </div>

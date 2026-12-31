@@ -137,9 +137,9 @@ export async function overview(): Promise<Overview> {
   }
   const soon = addDays(today, 90);
   const ending = rowsOf<Obj>(await db.execute(sql`select l.code, l.ends_on, p.address from nop.lease l join nop.property p on p.id = l.property_id where l.status in ('active','month_to_month') and l.ends_on between ${today} and ${soon}`));
-  for (const l of ending) attention.push({ level: "warn", text: `Lease at ${String(l.address).split(",")[0]} ends ${ymd(l.ends_on)}`, href: "/admin/nop/leases" });
+  for (const l of ending) attention.push({ level: "warn", text: `Lease at ${String(l.address).split(",")[0]} ends ${ymd(l.ends_on)}`, href: `/admin/nop/leases/${l.code}` });
   const maturing = rowsOf<Obj>(await db.execute(sql`select l.code, l.maturity, p.address from nop.loan l left join nop.property p on p.id = l.property_id where l.maturity between ${today} and ${soon}`));
-  for (const l of maturing) attention.push({ level: "warn", text: `Loan on ${String(l.address ?? l.code).split(",")[0]} comes due ${ymd(l.maturity)}`, href: "/admin/nop/loans" });
+  for (const l of maturing) attention.push({ level: "warn", text: `Loan on ${String(l.address ?? l.code).split(",")[0]} comes due ${ymd(l.maturity)}`, href: `/admin/nop/loans/${l.code}` });
 
   // Open questions marked "now".
   const urgent = Number(rowsOf<Obj>(await db.execute(sql`select count(*)::int n from nop.open_item where status = 'open' and priority = 'now'`))[0]?.n ?? 0);

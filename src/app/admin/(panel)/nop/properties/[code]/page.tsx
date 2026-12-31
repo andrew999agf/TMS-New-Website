@@ -38,7 +38,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
 
   return (
     <>
-      <p style={{ margin: "0 0 0.5rem" }}><Link href="/admin/nop/properties" className="nop-mini"><ArrowLeft size={13} aria-hidden="true" /> All properties</Link></p>
+      <p style={{ margin: "0 0 0.5rem" }}><Link href="/admin/nop/properties" className="nop-mini nop-back"><ArrowLeft size={13} aria-hidden="true" /> All properties</Link></p>
       <h1 className="nop-title">{c.address}</h1>
       <p className="nop-sub">{[typeLabel(c.type), c.county ? `${c.county} County` : null, c.acquiredOn ? `${leasedIn ? "Leased from" : "Owned since"} ${fmtDate(c.acquiredOn)}` : null].filter(Boolean).join(" · ")}</p>
 
@@ -158,12 +158,12 @@ export default async function Page({ params }: { params: Promise<{ code: string 
           <h2>Leases</h2>
           <div className="nop-pad">{d.leases.map((l) => (
             <dl className="nop-kv" key={l.code} style={{ marginBottom: "0.75rem" }}>
-              <dt>{l.direction === "nop_paying" ? "Landlord" : "Tenant"}</dt><dd>{l.party ?? "—"}{l.relatedParty ? " (related party)" : ""}</dd>
+              <dt>{l.direction === "nop_paying" ? "Landlord" : "Tenant"}</dt><dd><Link href={`/admin/nop/leases/${l.code}`}>{l.party ?? "Open the lease"}</Link>{l.relatedParty ? " (related party)" : ""}</dd>
               <dt>Status</dt><dd>{LEASE_STATUS[l.status] ?? l.status}</dd>
               <dt>Rent</dt><dd>{money(l.base)} a month{l.nnn ? ` + about ${money(l.nnn)} for taxes and insurance` : ""} <span className="nop-muted">({l.rentType.replace(/_/g, " ")})</span></dd>
               {(l.startsOn || l.endsOn) && <><dt>Term</dt><dd>{l.startsOn ? fmtDate(l.startsOn) : "—"} to {l.endsOn ? fmtDate(l.endsOn) : "—"}</dd></>}
             </dl>
-          ))}<p className="nop-muted nop-mini" style={{ margin: 0 }}>Rent charges, payments and the lease templates arrive with the Leases tab.</p></div>
+          ))}<p className="nop-mini" style={{ margin: 0 }}><Link href="/admin/nop/leases">Rent history and balance due are on the Leases tab.</Link></p></div>
         </section>
       )}
 
