@@ -497,6 +497,10 @@ export const PRACTICE_AREAS: PracticeAreaSeed[] = [
       "served with a credit card lawsuit",
       "justice court credit card lawsuit",
       "Justice of the Peace debt lawsuit",
+      "Tarrant County credit card lawsuit",
+      "Parker County credit card lawsuit",
+      "Johnson County credit card lawsuit",
+      "Bosque County credit card lawsuit",
       "justice court debt claim case",
       "answer a credit card lawsuit",
       "consumer debt attorney",
@@ -559,6 +563,5 @@ export function summaryPracticeAreas<T extends { slug: string; group: string; so
  */
 export const PRACTICE_AREA_REDIRECTS: Record<string, string> = {
   "personal-injury-wrongful-death": "personal-injury",
-  // Withdrawn subject (see src/lib/content/retired.ts); its traffic goes to civil litigation.
-  "dtpa": "civil-commercial-litigation",
+  // Withdrawn subjects (src/lib/content/retired.ts) are not redirected; they answer 410 Gone.
 };

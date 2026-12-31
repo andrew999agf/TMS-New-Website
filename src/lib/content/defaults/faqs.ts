@@ -69,7 +69,7 @@ export const PRACTICE_FAQS: Record<string, Faq[]> = {
     },
     {
       q: "Where does the firm defend credit card lawsuits?",
-      a: "From our offices in Fort Worth, Weatherford and Meridian, in Tarrant, Parker, Bosque and the surrounding counties.",
+      a: "From our offices in Fort Worth, Weatherford and Meridian, in the justice courts and other courts of Tarrant, Parker, Johnson and Bosque counties.",
     },
     {
       q: "How do I get started?",

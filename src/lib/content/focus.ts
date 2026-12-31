@@ -102,12 +102,23 @@ async function ensureOpenLawsuitFocus(): Promise<void> {
   await db!.insert(settings).values({ key: DEC_MARKER, value: { at: new Date().toISOString() } }).onConflictDoNothing();
 }
 
+/** Late December 2026: the credit card page names the four counties the firm wants these cases from. */
+const COUNTY_MARKER = "practice-focus:2026-12:counties";
+const COUNTY_KEYWORDS = { from: ["sued by Midland Credit Management", "sued by Midland Funding", "sued by LVNV Funding", "sued by Cavalry SPV", "debt buyer lawsuit", "credit card lawsuit", "sued by a credit card company", "served with a credit card lawsuit", "justice court credit card lawsuit", "Justice of the Peace debt lawsuit", "justice court debt claim case", "answer a credit card lawsuit", "consumer debt attorney", "Discover", "Capital One", "Synchrony", "Bank of America", "Chase", "Barclays"], to: ["sued by Midland Credit Management", "sued by Midland Funding", "sued by LVNV Funding", "sued by Cavalry SPV", "debt buyer lawsuit", "credit card lawsuit", "sued by a credit card company", "served with a credit card lawsuit", "justice court credit card lawsuit", "Justice of the Peace debt lawsuit", "Tarrant County credit card lawsuit", "Parker County credit card lawsuit", "Johnson County credit card lawsuit", "Bosque County credit card lawsuit", "justice court debt claim case", "answer a credit card lawsuit", "consumer debt attorney", "Discover", "Capital One", "Synchrony", "Bank of America", "Chase", "Barclays"] };
+async function ensureCountyKeywords(): Promise<void> {
+  const done = await db!.select({ key: settings.key }).from(settings).where(eq(settings.key, COUNTY_MARKER)).limit(1);
+  if (done.length) return;
+  await step("county keywords", () => db!.execute(sql`UPDATE practice_areas SET keywords = ${JSON.stringify(COUNTY_KEYWORDS.to)}::jsonb, updated_at = now() WHERE slug = ${DEBT_PAGE} AND keywords = ${JSON.stringify(COUNTY_KEYWORDS.from)}::jsonb`));
+  await db!.insert(settings).values({ key: COUNTY_MARKER, value: { at: new Date().toISOString() } }).onConflictDoNothing();
+}
+
 let run: Promise<void> | null = null;
 export function ensurePracticeFocus(): Promise<void> {
   if (!db) return Promise.resolve();
   run ??= (async () => {
     await ensureSections();
     await ensureOpenLawsuitFocus();
+    await ensureCountyKeywords();
     const done = await db!.select({ key: settings.key }).from(settings).where(eq(settings.key, MARKER)).limit(1);
     if (done.length) return;
 
