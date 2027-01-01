@@ -234,11 +234,51 @@ and known problems, so the work can continue in another chat.
 - Fixed: a few screens used the server's date (UTC) for "this year", which is
   wrong on New Year's Eve evening in Texas; they now use Central time.
 
+### Phase 6: Prospects, Settings, phone layout (tested)
+
+- Prospects (`src/lib/nop/prospects.ts`): the package's 13 prospects in their
+  three groups, with asking price, appraisal value, repair estimate, offer,
+  expected rent, notes and files. Add and edit (audited); the same address
+  can't be added twice. Groups where every prospect was passed on are hidden
+  until "Show passed groups too".
+- Prospect files: the imported Prospects files are matched to a prospect by its
+  appraisal ID or address in the file name; the rest show as the group's files
+  (by the folder they came from). "Keep here" files one for good
+  (`nop.document.prospect_id`). New files upload privately under Documents →
+  Prospects and are filed with the prospect.
+- Cash-flow calculator: rent less vacancy, the loan payment (down payment,
+  rate, years), property tax (tax value × rate), insurance (a quote, or 0.6% of
+  price a year as an estimate) and repairs (% of rent); cash in and yearly cash
+  return. Recalculates as you type; Save keeps the inputs on the prospect.
+- Turn into property: after closing, adds the property as owned (code, county,
+  kind, closing date, price), gives it the next free cost account (1540, 1550,
+  ...), moves the prospect's files to the property, and marks the prospect
+  Closed. It can't be done twice. The purchase itself is still recorded from
+  the bank line in Bookkeeping.
+- Settings tabs: Setup; Company and members; Contacts; Bank and accounts;
+  Reminders and email.
+  - Company details (legal name, addresses, registered agent, phones,
+    accountant with email and phone, annual meeting, fiscal year end, cash or
+    accrual, formation date). The Texas taxpayer number contains the EIN, so
+    only its last four digits are kept.
+  - Members: saved as a list; shares must add up to 100%.
+  - Contacts: add and edit, W-9 status (feeds the 1099 review), tax ID last
+    four only; notes refuse a Social Security number or EIN.
+  - Bank accounts: last four digits only, linked to an asset account; a full
+    account number in the name is refused.
+  - Chart of accounts: add, rename, describe, turn off. Numbers never change;
+    the type changes only while nothing is posted; the first digit must match
+    the type; Cash and accounts used by a bank account can't be turned off.
+    Renaming renames the report line. Coding rules stay on Bookkeeping.
+- Phone layout: every NOP page (30 checked) fits a 390-pixel screen; table
+  cells carry their column names when rows stack on a phone.
+- Setup: adds `nop.document.prospect_id` and `nop.prospect.property_id`. Press
+  "Set up NOP" once more after this update.
+
 ## Next
 
 - Receipts attached to ledger lines (Bookkeeping).
-- Phase 6: Prospects; Settings for company details, members, contacts, bank
-  accounts and the chart of accounts; phone layout polish.
+- Later: a customer portal (the owner asked about one at /customer).
 
 ## Decisions
 

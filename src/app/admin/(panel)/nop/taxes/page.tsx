@@ -117,10 +117,10 @@ async function PackageView({ year, actorId }: { year: number; actorId: number })
                   <thead><tr><th>Link made</th><th>Expires</th><th>Opened</th><th></th></tr></thead>
                   <tbody>{p.links.map((l) => (
                     <tr key={l.id} data-testid={`nop-pkg-linkrow-${l.id}`}>
-                      <td>{when(l.createdAt)}</td>
-                      <td>{l.revokedAt ? `Ended ${when(l.revokedAt)}` : l.live ? when(l.expiresAt) : `Expired ${when(l.expiresAt)}`}</td>
-                      <td>{l.openedCount ? `${l.openedCount} time${l.openedCount === 1 ? "" : "s"}, last ${when(l.lastOpenedAt!)}` : "Not yet"}</td>
-                      <td>{l.live && <RevokeLink id={l.id} />}</td>
+                      <td data-label="Link made">{when(l.createdAt)}</td>
+                      <td data-label="Expires">{l.revokedAt ? `Ended ${when(l.revokedAt)}` : l.live ? when(l.expiresAt) : `Expired ${when(l.expiresAt)}`}</td>
+                      <td data-label="Opened">{l.openedCount ? `${l.openedCount} time${l.openedCount === 1 ? "" : "s"}, last ${when(l.lastOpenedAt!)}` : "Not yet"}</td>
+                      <td data-label="">{l.live && <RevokeLink id={l.id} />}</td>
                     </tr>
                   ))}</tbody>
                 </table>
@@ -161,9 +161,9 @@ async function Form1099View({ year }: { year: number }) {
             <thead><tr><th>Payee</th><th>Kind</th><th className="num">Total</th><th className="num">By card</th><th className="num">Other ways</th><th>W-9</th><th>May need</th></tr></thead>
             <tbody>{v.rows.map((x) => (
               <tr key={`${x.payee}-${x.kind}`}>
-                <td>{x.kind === "interest" ? x.payee : <Link href={`/admin/nop/reports?s=ledger&from=${year}-01-01&to=${year}-12-31&vendor=${encodeURIComponent(x.payee)}`}>{x.payee}</Link>}</td>
-                <td>{KIND[x.kind]}</td><td className="num">{money(x.total)}</td><td className="num">{money(x.card)}</td><td className="num">{money(x.other)}</td>
-                <td>{x.w9 === "unknown" ? "Not on file" : x.w9 === "no contact" ? "—" : x.w9}</td><td>{x.mayNeed}</td>
+                <td data-label="Payee">{x.kind === "interest" ? x.payee : <Link href={`/admin/nop/reports?s=ledger&from=${year}-01-01&to=${year}-12-31&vendor=${encodeURIComponent(x.payee)}`}>{x.payee}</Link>}</td>
+                <td data-label="Kind">{KIND[x.kind]}</td><td className="num" data-label="Total">{money(x.total)}</td><td className="num" data-label="By card">{money(x.card)}</td><td className="num" data-label="Other ways">{money(x.other)}</td>
+                <td data-label="W-9">{x.w9 === "unknown" ? "Not on file" : x.w9 === "no contact" ? "—" : x.w9}</td><td data-label="May need">{x.mayNeed}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -243,11 +243,11 @@ async function PropertyTaxView() {
               <thead><tr><th>Year</th><th className="num">Notice value</th><th>Protest</th><th className="num">Final value</th><th className="num">Tax bill</th><th>Paid</th><th className="num">Paid in the books</th><th>Receipt</th><th></th></tr></thead>
               <tbody>{p.years.map((y) => (
                 <tr key={y.year}>
-                  <td>{y.year}</td><td className="num">{m(y.notice)}</td><td>{y.protest ?? "—"}</td><td className="num">{m(y.final)}</td><td className="num">{m(y.billed)}</td>
-                  <td>{y.paidOn ? new Date(`${y.paidOn}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : "—"}</td>
-                  <td className="num">{y.paidInBooks ? <Link href={`/admin/nop/reports?s=ledger&from=${y.year}-01-01&to=${y.year + 1}-12-31&account=6500&property=${p.code}`}>{money(y.paidInBooks)}</Link> : "—"}</td>
-                  <td>{y.receipts.length ? y.receipts.map((r) => r.title).join(", ") : <span className="nop-muted">None filed</span>}</td>
-                  <td><TaxYearEditor code={p.code} row={y} /></td>
+                  <td data-label="Year">{y.year}</td><td className="num" data-label="Notice value">{m(y.notice)}</td><td data-label="Protest">{y.protest ?? "—"}</td><td className="num" data-label="Final value">{m(y.final)}</td><td className="num" data-label="Tax bill">{m(y.billed)}</td>
+                  <td data-label="Paid">{y.paidOn ? new Date(`${y.paidOn}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : "—"}</td>
+                  <td className="num" data-label="Paid in the books">{y.paidInBooks ? <Link href={`/admin/nop/reports?s=ledger&from=${y.year}-01-01&to=${y.year + 1}-12-31&account=6500&property=${p.code}`}>{money(y.paidInBooks)}</Link> : "—"}</td>
+                  <td data-label="Receipt">{y.receipts.length ? y.receipts.map((r) => r.title).join(", ") : <span className="nop-muted">None filed</span>}</td>
+                  <td data-label=""><TaxYearEditor code={p.code} row={y} /></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -277,10 +277,10 @@ async function RulesView() {
               <thead><tr><th>Rule</th><th>Value</th><th>Source</th><th>Checked</th></tr></thead>
               <tbody>{cur.rules.map((r) => (
                 <tr key={r.key}>
-                  <td>{r.key.replace(/_/g, " ")}{r.note ? <div className="nop-muted" style={{ fontSize: "0.8rem" }}>{r.note}</div> : null}</td>
-                  <td>{v(r.value)}{r.unit ? <span className="nop-muted"> {r.unit}</span> : null}{r.status === "unconfirmed" && <span className="nop-badge warn" style={{ marginLeft: "0.3rem" }}>Unconfirmed</span>}</td>
-                  <td>{r.source ? <a href={r.source} target="_blank" rel="noreferrer">{new URL(r.source).hostname.replace(/^www\./, "")}</a> : <span className="nop-muted">No source</span>}</td>
-                  <td>{r.checked ?? cur.checkedOn}</td>
+                  <td data-label="Rule">{r.key.replace(/_/g, " ")}{r.note ? <div className="nop-muted" style={{ fontSize: "0.8rem" }}>{r.note}</div> : null}</td>
+                  <td data-label="Value">{v(r.value)}{r.unit ? <span className="nop-muted"> {r.unit}</span> : null}{r.status === "unconfirmed" && <span className="nop-badge warn" style={{ marginLeft: "0.3rem" }}>Unconfirmed</span>}</td>
+                  <td data-label="Source">{r.source ? <a href={r.source} target="_blank" rel="noreferrer">{new URL(r.source).hostname.replace(/^www\./, "")}</a> : <span className="nop-muted">No source</span>}</td>
+                  <td data-label="Checked">{r.checked ?? cur.checkedOn}</td>
                 </tr>
               ))}</tbody>
             </table>

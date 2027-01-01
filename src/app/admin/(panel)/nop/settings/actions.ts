@@ -7,6 +7,7 @@ import { requireNopOwner } from "@/lib/nop/guard";
 import { nopAudit, rowsOf } from "@/lib/nop/audit";
 import { TaskError, saveTemplate, setTemplateActive, type TemplateInput } from "@/lib/nop/tasks";
 import { runReminders, sendTest, setRecipients } from "@/lib/nop/reminders";
+import { SettingsError, saveAccount, saveBankAccount, saveCompany, saveContact, saveMembers, type BankAccount, type Company, type Contact, type Member } from "@/lib/nop/company";
 
 type Done = { ok: true; message: string } | { ok: false; error: string };
 const fail = (e: unknown): Done => ({ ok: false, error: e instanceof TaskError ? e.message : (e as Error).message });
@@ -55,4 +56,30 @@ export async function setFilingTypeAction(type: string): Promise<Done> {
     refresh();
     return { ok: true, message: "Saved. Reminders now follow this filing type." };
   } catch (e) { return fail(e); }
+}
+
+/* ---------- company, members, contacts, bank accounts, chart of accounts ---------- */
+
+const fail6 = (e: unknown): Done => ({ ok: false, error: e instanceof SettingsError ? e.message : `Something went wrong: ${(e as Error).message}` });
+const refresh6 = () => { revalidatePath("/admin/nop/settings"); revalidatePath("/admin/nop/bookkeeping"); };
+
+export async function saveCompanyAction(c: Company): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await saveCompany(c, actor.email); refresh6(); return { ok: true, message: "Saved." }; } catch (e) { return fail6(e); }
+}
+export async function saveMembersAction(list: Member[]): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await saveMembers(list, actor.email); refresh6(); return { ok: true, message: "Saved." }; } catch (e) { return fail6(e); }
+}
+export async function saveContactAction(c: Contact): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await saveContact(c, actor.email); refresh6(); revalidatePath("/admin/nop/taxes"); return { ok: true, message: c.id ? "Saved." : "Added." }; } catch (e) { return fail6(e); }
+}
+export async function saveBankAccountAction(b: BankAccount): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await saveBankAccount(b, actor.email); refresh6(); return { ok: true, message: b.id ? "Saved." : "Added." }; } catch (e) { return fail6(e); }
+}
+export async function saveAccountAction(a: { number: string; name: string; type: string; use: string | null; active: boolean; isNew: boolean }): Promise<Done> {
+  const actor = await requireNopOwner();
+  try { await saveAccount(a, actor.email); refresh6(); return { ok: true, message: a.isNew ? "Added." : "Saved." }; } catch (e) { return fail6(e); }
 }

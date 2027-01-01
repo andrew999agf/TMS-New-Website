@@ -11,20 +11,29 @@ import Link from "next/link";
 import { CONDITIONS, conditionLabel, templates } from "@/lib/nop/tasks";
 import { emailStatus, SEND_HOUR } from "@/lib/nop/reminders";
 import { AddReminder, EmailButtons, FilingType, Recipients, ReminderRowActions } from "@/components/nop/NopReminders";
+import { bankAccounts, chartOfAccounts, company as companyDetails, contacts, members } from "@/lib/nop/company";
+import { AccountRow, AddAccount, AddBank, AddContact, BankRow, CompanyForm, ContactRow, MembersForm } from "@/components/nop/NopSettingsForms";
 
 export const dynamic = "force-dynamic";
 
 export default async function NopSettings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const status = await nopStatus();
-  const tab = sp.v === "reminders" && status.ready ? "reminders" : "setup";
+  const TABS = ["reminders", "company", "contacts", "accounts"];
+  const tab = status.ready && TABS.includes(sp.v ?? "") ? sp.v! : "setup";
   const tabs = (
     <nav className="nop-tabs" aria-label="Settings" style={{ margin: "1rem 0", border: "1px solid var(--nop-line)", borderRadius: 4 }} data-testid="nop-settings-tabs">
-      <Link href="/admin/nop/settings" aria-current={tab === "setup" ? "page" : undefined}>Setup and company</Link>
+      <Link href="/admin/nop/settings" aria-current={tab === "setup" ? "page" : undefined}>Setup</Link>
+      <Link href="/admin/nop/settings?v=company" aria-current={tab === "company" ? "page" : undefined} data-testid="nop-settings-company">Company and members</Link>
+      <Link href="/admin/nop/settings?v=contacts" aria-current={tab === "contacts" ? "page" : undefined} data-testid="nop-settings-contacts">Contacts</Link>
+      <Link href="/admin/nop/settings?v=accounts" aria-current={tab === "accounts" ? "page" : undefined} data-testid="nop-settings-accounts">Bank and accounts</Link>
       <Link href="/admin/nop/settings?v=reminders" aria-current={tab === "reminders" ? "page" : undefined} data-testid="nop-settings-reminders">Reminders and email</Link>
     </nav>
   );
   if (tab === "reminders") return <RemindersTab tabs={tabs} />;
+  if (tab === "company") return <CompanyTab tabs={tabs} />;
+  if (tab === "contacts") return <ContactsTab tabs={tabs} />;
+  if (tab === "accounts") return <AccountsTab tabs={tabs} />;
   const owners = nopOwnerEmails();
   type Company = { legal_name: string; ein_last4: string | null; federal_filing_type: string };
   let company: Company | null = null;
@@ -41,7 +50,7 @@ export default async function NopSettings({ searchParams }: { searchParams: Prom
   return (
     <>
       <h1 className="nop-title">Settings</h1>
-      <p className="nop-sub">Setting up the company&apos;s records, who can see them, and the history of every change. Reminder emails and the filing type are set here too. Company details, contacts, bank accounts and the chart of accounts come in phase 6.</p>
+      <p className="nop-sub">Setting up the company&apos;s records, who can see them, and the history of every change. The other tabs hold company details and members, contacts, bank accounts and the chart of accounts, and reminder emails.</p>
 
       {status.ready && tabs}
       <section className="nop-section" data-testid="nop-step-setup">
@@ -141,7 +150,7 @@ async function RemindersTab({ tabs }: { tabs: React.ReactNode }) {
           <p className="nop-muted" style={{ fontSize: "0.85rem" }} data-testid="nop-last-run">{st.lastRun ? <>Last run {when(st.lastRun.at)} ({st.lastRun.trigger}): {st.lastRun.result.skipped ? `skipped, ${st.lastRun.result.skipped}` : `${st.lastRun.result.reminders} reminder${st.lastRun.result.reminders === 1 ? "" : "s"} sent`}.</> : "The job has not run yet."}</p>
           {st.recent.length > 0 && (
             <details className="nop-details"><summary>Recent emails</summary>
-              <table className="nop-table" style={{ marginTop: "0.4rem" }}><tbody>{st.recent.map((r, i) => <tr key={i}><td>{when(r.at)}</td><td>{r.subject}</td><td>{r.kind}</td><td>{r.status}</td></tr>)}</tbody></table>
+              <table className="nop-table" style={{ marginTop: "0.4rem" }}><tbody>{st.recent.map((r, i) => <tr key={i}><td data-label="Sent">{when(r.at)}</td><td data-label="Subject">{r.subject}</td><td data-label="Kind">{r.kind}</td><td data-label="Status">{r.status}</td></tr>)}</tbody></table>
             </details>
           )}
         </div>
@@ -156,13 +165,89 @@ async function RemindersTab({ tabs }: { tabs: React.ReactNode }) {
               <thead><tr><th>Reminder</th><th>When</th><th>Days before</th><th>Applies</th><th></th></tr></thead>
               <tbody>{tpl.map((t) => (
                 <tr key={t.code} data-testid={`nop-rem-${t.code}`} style={t.active ? undefined : { opacity: 0.6 }}>
-                  <td><strong>{t.title}</strong><div className="nop-muted" style={{ fontSize: "0.8rem" }}>{t.category}{t.active ? "" : " · paused"}</div></td>
-                  <td>{t.dueRule}{t.firstDue ? <div className="nop-muted" style={{ fontSize: "0.8rem" }}>from {t.firstDue}</div> : null}</td>
-                  <td>{lead(t.lead)}</td>
-                  <td style={{ fontSize: "0.85rem" }}>{t.appliesIf === "always" ? "Always" : conditionLabel(t.appliesIf)}</td>
-                  <td><ReminderRowActions tpl={t} conditions={CONDITIONS} /></td>
+                  <td data-label="Reminder"><strong>{t.title}</strong><div className="nop-muted" style={{ fontSize: "0.8rem" }}>{t.category}{t.active ? "" : " · paused"}</div></td>
+                  <td data-label="When">{t.dueRule}{t.firstDue ? <div className="nop-muted" style={{ fontSize: "0.8rem" }}>from {t.firstDue}</div> : null}</td>
+                  <td data-label="Days before">{lead(t.lead)}</td>
+                  <td data-label="Applies" style={{ fontSize: "0.85rem" }}>{t.appliesIf === "always" ? "Always" : conditionLabel(t.appliesIf)}</td>
+                  <td data-label=""><ReminderRowActions tpl={t} conditions={CONDITIONS} /></td>
                 </tr>
               ))}</tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+async function CompanyTab({ tabs }: { tabs: React.ReactNode }) {
+  const c = await companyDetails();
+  const m = await members();
+  return (
+    <>
+      <h1 className="nop-title">Settings</h1>
+      {tabs}
+      <section className="nop-section" data-testid="nop-company">
+        <h2>Company details</h2>
+        <div className="nop-pad">{c ? <CompanyForm c={c} /> : <p className="nop-muted" style={{ margin: 0 }}>Import the company&apos;s data first.</p>}</div>
+      </section>
+      <section className="nop-section" data-testid="nop-members">
+        <h2>Members</h2>
+        <div className="nop-pad">
+          <MembersForm list={m} />
+          <p className="nop-muted" style={{ marginBottom: 0, fontSize: "0.82rem" }}>The shares must add up to 100%. The tax ID (EIN) and filing type are on the Setup tab.</p>
+        </div>
+      </section>
+    </>
+  );
+}
+
+async function ContactsTab({ tabs }: { tabs: React.ReactNode }) {
+  const list = await contacts();
+  return (
+    <>
+      <h1 className="nop-title">Settings</h1>
+      {tabs}
+      <section className="nop-section" data-testid="nop-contacts">
+        <h2>Contacts ({list.length})</h2>
+        <div className="nop-pad">
+          <p className="nop-muted" style={{ marginTop: 0 }}>Lenders, tenants, vendors, the accountant and others. The W-9 status feeds the 1099 review; keep only the last four digits of a tax ID.</p>
+          <div style={{ marginBottom: "0.75rem" }}><AddContact /></div>
+          <div style={{ overflowX: "auto" }}>
+            <table className="nop-table"><thead><tr><th>Name</th><th>Email and phone</th><th>W-9</th><th></th></tr></thead><tbody>{list.map((c) => <ContactRow key={c.id} c={c} />)}</tbody></table>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+async function AccountsTab({ tabs }: { tabs: React.ReactNode }) {
+  const banks = await bankAccounts();
+  const accts = await chartOfAccounts();
+  const assets = accts.filter((a) => a.type === "Asset" && a.active).map((a) => ({ number: a.number, name: a.name }));
+  const groups = ["Asset", "Liability", "Equity", "Income", "Expense", "Uncoded"];
+  return (
+    <>
+      <h1 className="nop-title">Settings</h1>
+      {tabs}
+      <section className="nop-section" data-testid="nop-banks">
+        <h2>Bank accounts</h2>
+        <div className="nop-pad">
+          <p className="nop-muted" style={{ marginTop: 0 }}>Only the last four digits are kept. Bank lines come in by CSV upload on Bookkeeping; the app never connects to the bank.</p>
+          <ul style={{ margin: "0 0 0.5rem", paddingLeft: "1.2rem" }}>{banks.map((b) => <BankRow key={b.id} b={b} assets={assets} />)}</ul>
+          <AddBank assets={assets} />
+        </div>
+      </section>
+      <section className="nop-section" data-testid="nop-chart">
+        <h2>Chart of accounts ({accts.length})</h2>
+        <div className="nop-pad">
+          <p className="nop-muted" style={{ marginTop: 0 }}>Renaming an account renames its line on every report. A number never changes, and the type can change only while nothing is posted to it. Accounts not in use drop off the pick lists. Coding rules are on <Link href="/admin/nop/bookkeeping?v=rules">Bookkeeping → Coding rules</Link>.</p>
+          <div style={{ marginBottom: "0.75rem" }}><AddAccount /></div>
+          <div style={{ overflowX: "auto" }}>
+            <table className="nop-table">
+              <thead><tr><th>No.</th><th>Name</th><th>Type</th><th className="num">Entries</th><th></th></tr></thead>
+              {groups.map((g) => { const rows = accts.filter((a) => a.type === g); return rows.length ? <tbody key={g}>{rows.map((a) => <AccountRow key={a.number} a={a} />)}</tbody> : null; })}
             </table>
           </div>
         </div>

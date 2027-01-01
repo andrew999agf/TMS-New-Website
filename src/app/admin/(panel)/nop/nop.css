@@ -175,3 +175,18 @@ div.nop-table { overflow-x: auto; }
 .nop-state.open { color: #8a5a00; border-color: var(--nop-gold); }
 .nop-state.planned, .nop-state.not-applicable, .nop-state.paused, .nop-state.skipped, .nop-state.snoozed { color: #6b7671; }
 @media (max-width: 640px) { .nop-tl > li { grid-template-columns: 4.5rem 1fr; } .nop-tl > li > :last-child { grid-column: 2; } }
+/* Facts list (prospects, settings) */
+.nop-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem 1rem; margin: 0 0 0.75rem; }
+.nop-facts dt { font-size: 0.78rem; color: #6b7671; }
+.nop-facts dd { margin: 0; font-weight: 600; }
+/* Two-column tables (like the cash-flow calculator) stay tables on a phone; cells without a label take the full row. */
+@media (max-width: 720px) {
+  table.nop-keep { display: table; }
+  table.nop-keep tbody { display: table-row-group; }
+  table.nop-keep tr { display: table-row; padding: 0; }
+  table.nop-keep td { display: table-cell; width: auto; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--nop-line); }
+  table.nop-keep td:first-child { text-align: left; }
+  table.nop-keep td::before { content: none; }
+  .nop-table td[data-label=""]::before { content: none; }
+  .nop-table td[data-label=""] { justify-content: flex-start; }
+}

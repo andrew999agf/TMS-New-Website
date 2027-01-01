@@ -132,7 +132,7 @@ export function AddLoan({ properties, direction }: { properties: { code: string;
             <p style={{ margin: "0 0 0.4rem" }}><strong>{rows.length} payments</strong> of {m(rows[0].payment)}; the last, on {rows[rows.length - 1].due}, is <strong>{m(rows[rows.length - 1].payment)}</strong>. Total interest {m(rows.reduce((t, r) => t + r.interest, 0))}.</p>
             <div className="nop-table" style={{ maxHeight: "18rem", overflow: "auto" }}><table>
               <thead><tr><th>#</th><th>Due</th><th className="num">Payment</th><th className="num">Interest</th><th className="num">Principal</th><th className="num">Balance</th></tr></thead>
-              <tbody>{rows.map((r) => <tr key={r.no}><td>{r.no}</td><td>{r.due}</td><td className="num">{m(r.payment)}</td><td className="num">{m(r.interest)}</td><td className="num">{m(r.principal)}</td><td className="num">{m(r.balance)}</td></tr>)}</tbody>
+              <tbody>{rows.map((r) => <tr key={r.no}><td data-label="#">{r.no}</td><td data-label="Due">{r.due}</td><td className="num" data-label="Payment">{m(r.payment)}</td><td className="num" data-label="Interest">{m(r.interest)}</td><td className="num" data-label="Principal">{m(r.principal)}</td><td className="num" data-label="Balance">{m(r.balance)}</td></tr>)}</tbody>
             </table></div>
           </div>
         )}

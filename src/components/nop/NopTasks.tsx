@@ -142,9 +142,9 @@ export function UpdateImport() {
               <thead><tr><th>Rule</th><th>Now</th><th>Proposed</th><th>Source</th><th></th></tr></thead>
               <tbody>{parsed.diffs.filter((d) => !onlyChanges || d.kind !== "same").map((d) => (
                 <tr key={d.key} className={d.kind === "changed" || d.kind === "new" ? "nop-diff-row" : ""}>
-                  <td>{d.key}</td><td>{show(d.old?.value)}</td><td><strong>{d.next ? show(d.next.value) : "—"}</strong>{d.unconfirmed && <span className="nop-badge warn" style={{ marginLeft: "0.3rem" }}>Unconfirmed</span>}</td>
-                  <td>{(d.next?.source ?? d.old?.source) ? <a href={String(d.next?.source ?? d.old?.source)} target="_blank" rel="noreferrer">Source</a> : "—"}{d.next?.checked && <span className="nop-muted"> checked {d.next.checked}</span>}</td>
-                  <td><span className={`nop-badge ${d.kind === "changed" || d.kind === "new" ? "warn" : ""}`}>{KIND[d.kind]}</span></td>
+                  <td data-label="Rule">{d.key}</td><td data-label="Now">{show(d.old?.value)}</td><td data-label="Proposed"><strong>{d.next ? show(d.next.value) : "—"}</strong>{d.unconfirmed && <span className="nop-badge warn" style={{ marginLeft: "0.3rem" }}>Unconfirmed</span>}</td>
+                  <td data-label="Source">{(d.next?.source ?? d.old?.source) ? <a href={String(d.next?.source ?? d.old?.source)} target="_blank" rel="noreferrer">Source</a> : "—"}{d.next?.checked && <span className="nop-muted"> checked {d.next.checked}</span>}</td>
+                  <td data-label=""><span className={`nop-badge ${d.kind === "changed" || d.kind === "new" ? "warn" : ""}`}>{KIND[d.kind]}</span></td>
                 </tr>
               ))}</tbody>
             </table>
