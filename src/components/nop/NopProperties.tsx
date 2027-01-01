@@ -66,7 +66,7 @@ export function Inventory({ items, locations, categories, owners, conditions, fi
   const blank = { location: fixedLocation ?? locations[0]?.label ?? "", room: "", name: "", category: "", serial: "", acquiredOn: "", cost: "", condition: "", owner: "NOP", notes: "" };
   const [f, setF] = useState(blank);
   const [photo, setPhoto] = useState<File | null>(null);
-  const year = new Date().getFullYear();
+  const year = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }).slice(0, 4));
   const shown = items.filter((i) => (showGone || !i.disposedOn) && (!fixedLocation || i.location === fixedLocation));
   const rooms = useMemo(() => [...new Set(items.filter((i) => i.location === f.location && i.room).map((i) => i.room!))].sort(), [items, f.location]);
 

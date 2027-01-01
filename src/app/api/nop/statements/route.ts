@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   if (!actor || !db) return notFoundResponse();
   if (!(await nopTablesReady())) return Response.json({ error: "NOP is not set up yet." }, { status: 409 });
   const url = new URL(req.url);
-  const year = new Date().getFullYear();
+  const year = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }).slice(0, 4));
   const from = YMD.test(url.searchParams.get("from") ?? "") ? url.searchParams.get("from")! : `${year}-01-01`;
   const to = YMD.test(url.searchParams.get("to") ?? "") ? url.searchParams.get("to")! : `${year}-12-31`;
   if (from > to) return Response.json({ error: "The start date is after the end date." }, { status: 400 });

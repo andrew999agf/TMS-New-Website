@@ -10,7 +10,8 @@ export async function nopTablesReady(): Promise<boolean> {
   try {
     const r = rowsOf<{ ok: boolean }>(await db.execute(sql`select to_regclass('nop.import_run') is not null and to_regclass('nop.file_chunk') is not null and to_regclass('nop.audit_log') is not null and to_regclass('nop.statement_note') is not null and to_regclass('nop.bank_import') is not null and to_regclass('nop.update_run') is not null
       and exists (select 1 from information_schema.columns where table_schema = 'nop' and table_name = 'asset' and column_name = 'location')
-      and to_regclass('nop.package_link') is not null as ok`));
+      and to_regclass('nop.package_link') is not null and to_regclass('nop.reminder_run') is not null
+      and exists (select 1 from information_schema.columns where table_schema = 'nop' and table_name = 'email_log' and column_name = 'kind') as ok`));
     return !!r[0]?.ok;
   } catch {
     return false;

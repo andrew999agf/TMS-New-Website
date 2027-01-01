@@ -1,8 +1,11 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { nopAudit, rowsOf } from "./audit";
+import { rowsOf } from "./audit";
 import { propertyCards, todayCentral } from "./properties";
+import { addDays, completeTask, syncTasks } from "./tasks";
+
+export { completeTask };
 
 /**
  * The Overview: what needs attention, the next due dates, and this month's
@@ -14,78 +17,10 @@ import { propertyCards, todayCentral } from "./properties";
 type Obj = Record<string, unknown>;
 const ymd = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 const c = (v: unknown) => Math.round(Number(v ?? 0) * 100);
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 const utc = (s: string) => new Date(`${s}T12:00:00Z`);
-const addDays = (s: string, n: number) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-function nextBusinessDay(s: string): string {
-  const d = utc(s);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
-  return iso(d);
-}
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
-/** Every occurrence of a rule from its first date through `until`. */
-export function occurrences(rule: string, firstDue: string, until: string): { due: string; period: string }[] {
-  const out: { due: string; period: string }[] = [];
-  const r = rule.toLowerCase();
-  const roll = /next business day/.test(r);
-  const first = utc(firstDue);
-  let m: RegExpExecArray | null;
-  if ((m = /^once\b/.exec(r))) return firstDue <= until ? [{ due: firstDue, period: "once" }] : [];
-  if ((m = /^monthly day (\d+)/.exec(r))) {
-    const day = Number(m[1]);
-    for (let y = first.getUTCFullYear(), mo = first.getUTCMonth() + 1; ; mo === 12 ? (y++, mo = 1) : mo++) {
-      const due = `${y}-${String(mo).padStart(2, "0")}-${String(Math.min(day, lastDay(y, mo))).padStart(2, "0")}`;
-      if (due > until) break;
-      if (due >= firstDue) out.push({ due: roll ? nextBusinessDay(due) : due, period: due.slice(0, 7) });
-    }
-    return out;
-  }
-  if ((m = /^yearly (\d{2})-(\d{2})/.exec(r))) {
-    for (let y = first.getUTCFullYear(); ; y++) {
-      const base = `${y}-${m[1]}-${m[2]}`;
-      const due = y === first.getUTCFullYear() ? firstDue : roll ? nextBusinessDay(base) : base;
-      if (due > until) break;
-      out.push({ due, period: String(y) });
-    }
-    return out;
-  }
-  return firstDue <= until ? [{ due: firstDue, period: "once" }] : [];
-}
-
-function applies(rule: string, company: Obj | undefined): boolean {
-  if (!rule || rule === "always") return true;
-  const m = /^company\.(\w+)\s*==\s*'([^']*)'$/.exec(rule.trim());
-  if (m && company) return String(company[m[1]] ?? "") === m[2];
-  return false; // conditions on data the portal does not keep yet (for example an owner's extension) stay off
-}
-
-/** Create the task rows for reminders due within the next 45 days (idempotent). */
-export async function syncTasks(): Promise<void> {
-  if (!db) return;
-  const until = addDays(todayCentral(), 45);
-  const company = rowsOf<Obj>(await db.execute(sql`select * from nop.company order by id limit 1`))[0];
-  const templates = rowsOf<Obj>(await db.execute(sql`select code, title, due_rule, first_due, applies_if, steps from nop.task_template where active and first_due is not null`));
-  for (const t of templates) {
-    if (!applies(String(t.applies_if ?? "always"), company)) continue;
-    for (const o of occurrences(String(t.due_rule), ymd(t.first_due), until)) {
-      await db.execute(sql`insert into nop.task (template_code, title, due, period_key, steps)
-        values (${t.code as string}, ${t.title as string}, ${o.due}, ${o.period}, ${JSON.stringify(t.steps ?? [])}::jsonb)
-        on conflict (template_code, period_key) do nothing`);
-    }
-  }
-}
-
 export type TaskRow = { id: number; title: string; due: string; steps: string[]; overdue: boolean };
-
-export async function completeTask(id: number, actor: string): Promise<void> {
-  if (!db) throw new Error("No database.");
-  await db.transaction(async (tx) => {
-    const r = rowsOf<Obj>(await tx.execute(sql`update nop.task set status = 'done', done_by = ${actor}, done_at = now() where id = ${id} and status = 'open' returning id, title, due`))[0];
-    if (!r) throw new Error("That item is already done.");
-    await nopAudit(tx, actor, "done", "task", id, { status: "open" }, { status: "done", title: r.title, due: ymd(r.due) });
-  });
-}
 
 export type Attention = { level: "bad" | "warn"; text: string; href: string };
 export type Overview = {
@@ -143,6 +78,8 @@ export async function overview(): Promise<Overview> {
 
   // Open questions marked "now".
   const urgent = Number(rowsOf<Obj>(await db.execute(sql`select count(*)::int n from nop.open_item where status = 'open' and priority = 'now'`))[0]?.n ?? 0);
+  const failed = Number(rowsOf<Obj>(await db.execute(sql`select count(*) n from nop.email_log l where l.status = 'failed' and l.kind <> 'test' and l.created_at > now() - interval '14 days'`))[0]?.n ?? 0);
+  if (failed) attention.push({ level: "bad", text: `${failed} reminder email${failed === 1 ? "" : "s"} failed to send after three tries`, href: "/admin/nop/settings?v=reminders" });
   if (urgent) attention.push({ level: "warn", text: `${urgent} open question${urgent === 1 ? "" : "s"} marked “now”`, href: "#nop-open" });
 
   // Loan payments due this month, and whether a payment posted.

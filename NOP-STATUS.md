@@ -171,8 +171,7 @@ and known problems, so the work can continue in another chat.
   month; by-property cells that property; balance-sheet lines their full history).
 - Excel downloads (`src/lib/nop/xlsx.ts`, a small writer, no new package): one
   report, or every report as one workbook.
-- Taxes tab: Accountant package and 1099s are built; This year, Property tax,
-  Rules and Yearly update come in phase 5.
+- Taxes tab: Accountant package and 1099s.
 - Accountant package (`src/lib/nop/package.ts`): checklist; one zip with a cover
   page (totals, checklist, every open question, contents), all reports as PDF
   and Excel, the general ledger, loan schedules, asset list and inventory, the
@@ -190,11 +189,56 @@ and known problems, so the work can continue in another chat.
 - Setup: adds columns to `nop.accountant_package` and the `nop.package_link`
   table. Press "Set up NOP" once more after this update.
 
+### Phase 5: Taxes, reminder emails, the yearly rule update (tested)
+
+- Reminder engine (`src/lib/nop/tasks.ts`): reads each reminder's due rule
+  (once, monthly day N, yearly MM-DD, "next business day"), federal holidays
+  (observed dates, plus DC Emancipation Day for IRS dates), and conditions
+  (filing type, extensions filed). Tasks are created 45 days ahead (or the
+  longest reminder lead); creating them twice adds nothing.
+- Taxes → This year: every tax and property tax item by month with status,
+  steps, proof and official source; "show every reminder" adds the monthly ones.
+  Extension checkboxes for the prior tax year.
+- Task page `/admin/nop/tasks/<id>`: what to do, steps, source, and Mark done
+  (with optional proof document and note), Snooze, Not needed this time (needs
+  a reason), Open it again. Opening the page, including the email's Mark done
+  link, changes nothing; only the button does. Signed-in owners only.
+- Taxes → Property tax: by property and year — notice value, protest, final
+  value, bill, date paid, receipts (Property tax documents for that year), and
+  what the books show paid (that year and the next January). Editable, audited.
+- Taxes → Rules: the current rule set with value, source, date checked and who
+  approved it; Approve for a proposed set. Past versions never change.
+- Taxes → Yearly update (`src/lib/nop/rules.ts`): Copy prompt (filled with the
+  date, tax year, properties and counties, filing type, rules JSON, reminders
+  JSON); paste Claude's answer; the app checks the format, shows current and
+  proposed side by side (changed, new, unconfirmed, kept), and saves a new
+  approved version only on Approve. Reminder changes apply to future dates.
+  Approving closes the open "ask Claude" task. The app calls no AI service.
+- Reminder emails (`src/lib/nop/reminders.ts`, job at `/api/cron/nop-reminders`):
+  Vercel calls it at 12:00 and 13:00 UTC; it sends only once it is 7:00 a.m. or
+  later in Central time, so 7:00 holds in winter and summer. One email per day
+  combining everything due; each reminder has its own dedupe key in
+  `nop.email_log`, so a second run sends nothing. After missed days, only the
+  latest reminder per task goes out. Overdue items repeat every 3 days (per
+  reminder). Done, skipped, snoozed, paused and no-longer-applicable tasks send
+  nothing. Failed sends are tried 3 times, retried on the next run, and warned
+  about on the Overview and in Settings. Monthly summary on the 1st. Numbers of
+  6+ digits are removed from emails (dates and phone numbers kept). Plain text
+  and HTML versions, NOP header image, Open task and Mark done buttons.
+- Settings → Reminders and email: recipients, Send test email, Send today's
+  reminders now, last run, recent emails, and every reminder with Add, Edit,
+  Pause and Test. Settings also has the federal filing type (audited); setting
+  it closes the "confirm how the LLC files" task.
+- Setup: adds `nop.tax_year_status`, `nop.reminder_run`, and columns on
+  `nop.email_log` and `nop.task`. Press "Set up NOP" once more after this update.
+- Fixed: a few screens used the server's date (UTC) for "this year", which is
+  wrong on New Year's Eve evening in Texas; they now use Central time.
+
 ## Next
 
 - Receipts attached to ledger lines (Bookkeeping).
-- Phase 5: Taxes, reminder emails, the yearly rule update.
-- Phase 6: Prospects, polish.
+- Phase 6: Prospects; Settings for company details, members, contacts, bank
+  accounts and the chart of accounts; phone layout polish.
 
 ## Decisions
 
@@ -220,6 +264,8 @@ and known problems, so the work can continue in another chat.
 |---|---|---|
 | `NOP_OWNER_EMAILS` | Who can see NOP | Comma-separated sign-in emails. Unset means max@texaslawsmith.com only. |
 | `NOP_DATA_KEY` | Encrypting the EIN | 32 random bytes as 64 hex characters (for example `openssl rand -hex 32`). |
+| `CRON_SECRET` | The daily reminder email job | Any long random string (already used by the site's other scheduled jobs; if it is set, nothing to do). |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` (or `RESEND_API_KEY`) | Sending reminder emails | The firm's existing email settings. |
 | `GOOGLE_MAPS_API_KEY` | Optional: Street View photos | A Google Maps Platform key with the Street View Static API enabled. |
 | `DATABASE_URL`, `AUTH_SECRET` | Already set | — |
 

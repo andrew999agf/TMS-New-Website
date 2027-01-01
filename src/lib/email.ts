@@ -125,6 +125,7 @@ export async function sendEmail({
   cc,
   subject,
   html,
+  text,
   attachments,
   fromName,
   headers,
@@ -134,6 +135,8 @@ export async function sendEmail({
   cc?: string | string[];
   subject: string;
   html: string;
+  /** Optional plain-text version, sent alongside the HTML. */
+  text?: string;
   attachments?: Attachment[];
   fromName?: string;
   /** Extra MIME headers (e.g. a unique X-Entity-Ref-ID to stop Gmail threading). */
@@ -163,6 +166,7 @@ export async function sendEmail({
         replyTo: reply,
         subject,
         html,
+        text,
         headers,
         attachments: attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
       });
@@ -183,6 +187,7 @@ export async function sendEmail({
         replyTo: reply ? reply.split(",").map((x) => x.trim()) : undefined,
         subject,
         html,
+        text,
         headers,
         attachments: attachments?.map((a) => ({
           filename: a.filename,

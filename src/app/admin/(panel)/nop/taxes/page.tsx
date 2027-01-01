@@ -8,6 +8,11 @@ import { computeReports } from "@/lib/nop/reports";
 import { money } from "@/lib/nop/statements";
 import { NopEmpty } from "@/components/nop/NopEmpty";
 import { BuildPackage, MakeLink, MarkSent, RevokeLink } from "@/components/nop/NopTaxes";
+import { ApproveSet, CopyPrompt, ExtensionToggle, QuickDone, TaxYearEditor, UpdateImport } from "@/components/nop/NopTasks";
+import { conditionLabel, context, timeline, type TimelineItem } from "@/lib/nop/tasks";
+import { propertyTax } from "@/lib/nop/property-tax";
+import { buildPrompt, ruleSets, updateYear } from "@/lib/nop/rules";
+import { todayCentral } from "@/lib/nop/properties";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -21,25 +26,19 @@ const VIEWS = [
   { key: "update", label: "Yearly update" },
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
-const LATER: Partial<Record<View, string>> = {
-  year: "This year's tax timeline: what is due, when, and what is done.",
-  property: "Property tax by year for each property: notices, protests, bills and payments.",
-  rules: "The current tax and law rules, each with its source.",
-  update: "The twice-yearly update of the tax and law rules, checked before you approve it.",
-};
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 const day = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const actor = await requireNopOwner();
   const sp = await searchParams;
-  const view: View = (VIEWS.find((v) => v.key === sp.v)?.key ?? "package") as View;
+  const view: View = (VIEWS.find((v) => v.key === sp.v)?.key ?? "year") as View;
   if (!(await nopTablesReady()) || !db) {
     return (<><h1 className="nop-title">Taxes</h1><NopEmpty title="NOP is not set up yet" action={{ href: "/admin/nop/settings", label: "Open Settings" }}>Set up NOP and import the portal package first. If you set it up before this update, press Set up NOP once more.</NopEmpty></>);
   }
   const thisYear = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }).slice(0, 4));
   const year = /^\d{4}$/.test(sp.year ?? "") ? Number(sp.year) : new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }).slice(5) >= "12-01" ? thisYear : thisYear - 1;
-  const years = [thisYear, thisYear - 1, thisYear - 2];
+  const years = view === "year" ? [thisYear + 1, thisYear, thisYear - 1] : [thisYear, thisYear - 1, thisYear - 2];
 
   return (
     <>
@@ -48,15 +47,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <nav className="nop-tabs" aria-label="Taxes" style={{ marginTop: "1rem", border: "1px solid var(--nop-line)", borderRadius: 4 }} data-testid="nop-tax-tabs">
         {VIEWS.map((v) => <Link key={v.key} href={`?v=${v.key}&year=${year}`} aria-current={v.key === view ? "page" : undefined}>{v.label}</Link>)}
       </nav>
-      {(view === "package" || view === "1099") && (
+      {(view === "package" || view === "1099" || view === "year") && (
         <form method="get" className="nop-row" style={{ gap: "0.5rem", alignItems: "flex-end", marginTop: "0.75rem" }}>
           <input type="hidden" name="v" value={view} />
-          <label className="nop-field">Tax year<select name="year" defaultValue={year} data-testid="nop-tax-year">{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
+          {view === "year" && sp.all === "1" && <input type="hidden" name="all" value="1" />}
+          <label className="nop-field">Tax year<select name="year" defaultValue={view === "year" && !/^\d{4}$/.test(sp.year ?? "") ? thisYear : year} data-testid="nop-tax-year">{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
           <button type="submit" className="nop-btn nop-btn-quiet">Show</button>
         </form>
       )}
       <div style={{ marginTop: "1rem" }}>
-        {LATER[view] && <div className="nop-section"><div className="nop-pad"><span className="nop-badge warn">Coming in phase 5</span><p className="nop-muted" style={{ marginTop: "0.6rem" }}>{LATER[view]}</p></div></div>}
+        {view === "year" && await YearView({ year: /^\d{4}$/.test(sp.year ?? "") ? Number(sp.year) : thisYear, all: sp.all === "1" })}
+        {view === "property" && await PropertyTaxView()}
+        {view === "rules" && await RulesView()}
+        {view === "update" && await UpdateView()}
         {view === "package" && await PackageView({ year, actorId: actor.id })}
         {view === "1099" && await Form1099View({ year })}
       </div>
@@ -165,6 +168,149 @@ async function Form1099View({ year }: { year: number }) {
             ))}</tbody>
           </table>
           <p className="nop-muted" style={{ marginBottom: 0 }}>W-9 status comes from Contacts (added in a later phase). Download this as Excel from <Link href={`/admin/nop/reports?s=vendors&from=${year}-01-01&to=${year}-12-31`}>Reports</Link>.</p>
+        </div>
+      </section>
+    </>
+  );
+}
+
+const STATE: Record<TimelineItem["state"], string> = { done: "Done", skipped: "Skipped", open: "Open", overdue: "Overdue", snoozed: "Snoozed", planned: "Coming", paused: "Paused", "not-applicable": "Does not apply" };
+const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+const dm = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+
+async function YearView({ year, all }: { year: number; all: boolean }) {
+  const items = (await timeline(year)).filter((i) => all || (i.category === "tax" || i.category === "property tax" || i.category === "company") && !i.monthly);
+  const ctx = await context();
+  const ty = ctx.years.get(year - 1);
+  const months = [...new Set(items.map((i) => i.due.slice(0, 7)))].sort();
+  const today = todayCentral();
+  const counts = { overdue: items.filter((i) => i.state === "overdue").length, open: items.filter((i) => i.state === "open").length, done: items.filter((i) => i.state === "done").length };
+  return (
+    <>
+      <section className="nop-section" data-testid="nop-year">
+        <h2>{year} by month</h2>
+        <div className="nop-pad">
+          <p style={{ marginTop: 0 }}>{counts.overdue ? <strong className="nop-bad-text">{counts.overdue} overdue. </strong> : null}{counts.open} open, {counts.done} done. Dates that fall on a weekend or federal holiday move to the next business day where the rule allows; property tax stays January 31. Emails go out at 7:00 a.m. Central on each reminder day until the item is done.</p>
+          <p className="nop-muted" style={{ marginTop: 0 }}>{all ? <>Showing every reminder, including monthly ones. <Link href={`?v=year&year=${year}`}>Show tax items only</Link></> : <>Showing tax and property tax items. <Link href={`?v=year&year=${year}&all=1`} data-testid="nop-year-all">Show every reminder</Link></>}</p>
+          {months.map((m) => (
+            <div key={m} className="nop-month">
+              <h3>{monthName(m)}</h3>
+              <ul className="nop-tl">{items.filter((i) => i.due.startsWith(m)).map((i) => (
+                <li key={i.key} data-testid="nop-tl-item" data-code={i.code} data-state={i.state} data-due={i.due}>
+                  <span className="when">{dm(i.due)}</span>
+                  <span className="what">
+                    {i.taskId ? <Link href={`/admin/nop/tasks/${i.taskId}`}>{i.title}</Link> : <strong>{i.title}</strong>} <span className={`nop-state ${i.state}`}>{STATE[i.state]}</span>
+                    <div className="meta">
+                      {i.state === "done" && i.doneAt && <>Done {new Date(i.doneAt).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })} by {i.doneBy}. </>}
+                      {i.state === "skipped" && <>Skipped: {i.skippedReason}. </>}
+                      {i.state === "snoozed" && i.snoozedUntil && <>Snoozed until {dm(i.snoozedUntil)}. </>}
+                      {i.state === "not-applicable" && <>{conditionLabel(i.condition)}. </>}
+                      {i.proofDocumentId && <>Proof: {i.proofTitle}. </>}
+                      {i.steps.length > 0 && <>{i.steps.length} step{i.steps.length === 1 ? "" : "s"}. </>}
+                      {i.source && <a href={i.source} target="_blank" rel="noreferrer">Official source</a>}
+                    </div>
+                  </span>
+                  <span>{i.taskId && (i.state === "open" || i.state === "overdue") && i.due <= today.slice(0, 4) + "-12-31" && <QuickDone id={i.taskId} />}</span>
+                </li>
+              ))}</ul>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="nop-section">
+        <h2>Extensions for tax year {year - 1}</h2>
+        <div className="nop-pad">
+          <p className="nop-muted" style={{ marginTop: 0 }}>Some reminders apply only if a return was extended. Tick what was filed.</p>
+          <ExtensionToggle year={year - 1} which="extension_filed" value={!!ty?.extension_filed} label={`The LLC's ${year - 1} return was extended (to September 15)`} />
+          <ExtensionToggle year={year - 1} which="owner_extension_filed" value={!!ty?.owner_extension_filed} label={`The owners' ${year - 1} return was extended (to October 15)`} />
+        </div>
+      </section>
+    </>
+  );
+}
+
+async function PropertyTaxView() {
+  const rows = await propertyTax();
+  const m = (c: number | null) => (c == null ? "—" : money(c));
+  return (
+    <>
+      <p className="nop-note" style={{ marginTop: 0 }}>Pay each year&apos;s property tax by <strong>January 31</strong> of the next year. Protests are usually due May 15 or 30 days after the notice, whichever is later; use the date printed on the notice.</p>
+      {rows.map((p) => (
+        <section key={p.code} className="nop-section" data-testid={`nop-ptax-${p.code}`}>
+          <h2>{p.name} <span className="nop-muted" style={{ fontWeight: 400, fontSize: "0.85rem" }}>{p.county} County</span></h2>
+          <div className="nop-pad" style={{ overflowX: "auto" }}>
+            <table className="nop-table">
+              <thead><tr><th>Year</th><th className="num">Notice value</th><th>Protest</th><th className="num">Final value</th><th className="num">Tax bill</th><th>Paid</th><th className="num">Paid in the books</th><th>Receipt</th><th></th></tr></thead>
+              <tbody>{p.years.map((y) => (
+                <tr key={y.year}>
+                  <td>{y.year}</td><td className="num">{m(y.notice)}</td><td>{y.protest ?? "—"}</td><td className="num">{m(y.final)}</td><td className="num">{m(y.billed)}</td>
+                  <td>{y.paidOn ? new Date(`${y.paidOn}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : "—"}</td>
+                  <td className="num">{y.paidInBooks ? <Link href={`/admin/nop/reports?s=ledger&from=${y.year}-01-01&to=${y.year + 1}-12-31&account=6500&property=${p.code}`}>{money(y.paidInBooks)}</Link> : "—"}</td>
+                  <td>{y.receipts.length ? y.receipts.map((r) => r.title).join(", ") : <span className="nop-muted">None filed</span>}</td>
+                  <td><TaxYearEditor code={p.code} row={y} /></td>
+                </tr>
+              ))}</tbody>
+            </table>
+            <div style={{ marginTop: "0.5rem" }}><TaxYearEditor code={p.code} row={null} /></div>
+            <p className="nop-muted" style={{ marginBottom: 0, fontSize: "0.82rem" }}>&ldquo;Paid in the books&rdquo; counts property tax paid in that year and the next January, from Bookkeeping. Receipts are documents filed under Property tax for the property and year.</p>
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+async function RulesView() {
+  const sets = await ruleSets();
+  const cur = sets.find((s) => s.status === "approved") ?? sets.find((s) => s.status === "proposed");
+  if (!cur) return <NopEmpty title="No rules yet">Import the portal package; its tax and law rules load with it.</NopEmpty>;
+  const v = (x: unknown) => (typeof x === "number" ? x.toLocaleString("en-US") : typeof x === "string" ? x : JSON.stringify(x));
+  return (
+    <>
+      <section className="nop-section" data-testid="nop-rules">
+        <h2>Rules for tax year {cur.taxYear} <span className={`nop-badge ${cur.status === "approved" ? "ok" : "warn"}`} style={{ marginLeft: "0.4rem" }}>{cur.status === "approved" ? "Approved" : "Not approved yet"}</span></h2>
+        <div className="nop-pad">
+          <p style={{ marginTop: 0 }}>Version {cur.version}, checked {new Date(`${cur.checkedOn}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })}{cur.checkedBy ? ` by ${cur.checkedBy}` : ""}. {cur.approvedBy ? `Approved by ${cur.approvedBy} on ${new Date(cur.approvedAt!).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" })}.` : "Nobody has approved it yet."}</p>
+          {cur.status === "proposed" && <div style={{ marginBottom: "0.75rem" }}><ApproveSet id={cur.id} /></div>}
+          <div style={{ overflowX: "auto" }}>
+            <table className="nop-table">
+              <thead><tr><th>Rule</th><th>Value</th><th>Source</th><th>Checked</th></tr></thead>
+              <tbody>{cur.rules.map((r) => (
+                <tr key={r.key}>
+                  <td>{r.key.replace(/_/g, " ")}{r.note ? <div className="nop-muted" style={{ fontSize: "0.8rem" }}>{r.note}</div> : null}</td>
+                  <td>{v(r.value)}{r.unit ? <span className="nop-muted"> {r.unit}</span> : null}{r.status === "unconfirmed" && <span className="nop-badge warn" style={{ marginLeft: "0.3rem" }}>Unconfirmed</span>}</td>
+                  <td>{r.source ? <a href={r.source} target="_blank" rel="noreferrer">{new URL(r.source).hostname.replace(/^www\./, "")}</a> : <span className="nop-muted">No source</span>}</td>
+                  <td>{r.checked ?? cur.checkedOn}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      {sets.length > 1 && (
+        <section className="nop-section"><h2>Earlier versions</h2><div className="nop-pad"><ul style={{ margin: 0, paddingLeft: "1.2rem" }}>{sets.filter((s) => s.id !== cur.id).map((s) => <li key={s.id}>{s.taxYear}, version {s.version}: {s.status}{s.approvedBy ? `, approved by ${s.approvedBy}` : ""}</li>)}</ul><p className="nop-muted" style={{ marginBottom: 0 }}>Past versions never change.</p></div></section>
+      )}
+    </>
+  );
+}
+
+async function UpdateView() {
+  const prompt = await buildPrompt();
+  const year = updateYear();
+  return (
+    <>
+      <section className="nop-section" data-testid="nop-update-step1">
+        <h2>1. Ask Claude to check the rules for {year}</h2>
+        <div className="nop-pad">
+          <p style={{ marginTop: 0 }}>Do this on December 1 and again on June 15 (you get an email both times). Press <strong>Copy prompt</strong>, paste it into Claude, and let it check the official sources. The app never contacts an AI service itself.</p>
+          <CopyPrompt text={prompt} />
+        </div>
+      </section>
+      <section className="nop-section">
+        <h2>2. Paste Claude&apos;s answer and approve</h2>
+        <div className="nop-pad">
+          <p style={{ marginTop: 0 }}>The app checks the format and shows the current and proposed values side by side, with links. <strong>Nothing changes until you approve.</strong> Approving saves a new version for that tax year; past years never change, and reminder changes apply to future dates only.</p>
+          <UpdateImport />
         </div>
       </section>
     </>

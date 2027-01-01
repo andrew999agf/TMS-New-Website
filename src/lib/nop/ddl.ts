@@ -142,6 +142,12 @@ export const NOP_DDL: string[] = [
   `alter table nop.accountant_package add column if not exists contents jsonb not null default '[]'`,
   `alter table nop.accountant_package add column if not exists sent_by text`,
   `alter table nop.accountant_package add column if not exists note text`,
+  // Reminders: which extensions were filed each tax year (some reminders depend on it), and each run of the reminder job.
+  `create table if not exists nop.tax_year_status (tax_year int primary key, extension_filed boolean not null default false, owner_extension_filed boolean not null default false, updated_by text, updated_at timestamptz not null default now())`,
+  `create table if not exists nop.reminder_run (id bigint generated always as identity primary key, at timestamptz not null default now(), trigger text not null, run_date date not null, result jsonb not null default '{}')`,
+  `alter table nop.email_log add column if not exists kind text not null default 'task'`,
+  `alter table nop.email_log add column if not exists run_date date`,
+  `alter table nop.task add column if not exists skipped_reason text`,
   `create table if not exists nop.package_link (id bigint generated always as identity primary key, package_id bigint not null references nop.accountant_package, token_hash text not null unique, expires_at timestamptz not null, created_by text not null, created_at timestamptz not null default now(), revoked_at timestamptz, revoked_by text, last_opened_at timestamptz, opened_count int not null default 0)`,
   `create table if not exists nop.update_run (id bigint generated always as identity primary key, at timestamptz not null default now(), actor text not null, file_name text, result jsonb not null default '{}')`,
   `create table if not exists nop.statement_note (year int primary key, body text not null default '', updated_by text, updated_at timestamptz not null default now())`,

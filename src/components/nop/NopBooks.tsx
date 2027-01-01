@@ -371,7 +371,7 @@ export function MileageLog({ trips }: { trips: Trip[] }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const [f, setF] = useState({ date: today(), miles: "", place: "", purpose: "", company: "NOP", vehicle: "", notes: "" });
-  const year = new Date().getFullYear();
+  const year = Number(today().slice(0, 4));
   const totals = useMemo(() => {
     const t = new Map<string, number>();
     for (const x of trips) if (x.date.startsWith(String(year))) t.set(x.company, (t.get(x.company) ?? 0) + x.miles);

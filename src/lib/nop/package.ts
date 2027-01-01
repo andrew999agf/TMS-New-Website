@@ -101,7 +101,7 @@ function coverHtml(year: number, r: Reports, checks: CheckItem[], questions: { i
   </style></head><body>
   <header><img src="${logo}" alt="New Orleans Properties, LLC">${draft ? '<span class="stamp">DRAFT</span>' : ""}</header>
   <h1>Accountant package, tax year ${year}</h1>
-  <p>New Orleans Properties, LLC. Built ${esc(fmtLong(new Date().toISOString().slice(0, 10)))} by ${esc(builtBy)}. Cash basis, from the company's books.${draft ? " <strong>Draft:</strong> some months of the year are still open, so amounts can change." : ""}</p>
+  <p>New Orleans Properties, LLC. Built ${esc(fmtLong(new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" })))} by ${esc(builtBy)}. Cash basis, from the company's books.${draft ? " <strong>Draft:</strong> some months of the year are still open, so amounts can change." : ""}</p>
   <p>Federal filing type: <strong>${esc(company?.federal_filing_type === "unconfirmed" || !company ? "not confirmed (see the questions below)" : company.federal_filing_type)}</strong>. Depreciation and the tax return are for the accountant; nothing here is tax advice.</p>
   <h2>Totals for ${year}</h2>
   <table><tbody>
